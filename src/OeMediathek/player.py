@@ -155,6 +155,7 @@ class OeStreamPlayer(LcdPlayerSummaryMixin, MoviePlayer):
         self.onClose.append(self.__on_close)
         self.website = website
         self.finished = False
+        self.resumeTries = 0
         self.ENABLE_RESUME_SUPPORT = bool(website and resumeHelper.getPosition(website))
         self.coverRequest = coverHelper.start(website, channel)
         if len(self._streams) > 1:
@@ -235,6 +236,20 @@ class OeStreamPlayer(LcdPlayerSummaryMixin, MoviePlayer):
         if self.website:
             resumeHelper.savePosition(self.website, None if self.finished else self.session.nav.getCurrentService())
         MoviePlayer.close(self, *args)
+
+    def triggerResumeLogic(self):
+        # Enigma2 calls this one second after the start and does not check if the length
+        # is known by then. Without it the value is random and mostly nothing is resumed.
+        if self._closed:
+            return
+        if self.ENABLE_RESUME_SUPPORT and self.resumeTries < 40:
+            service = self.session.nav.getCurrentService()
+            seek = service and service.seek()
+            if not seek or seek.getLength()[0]:
+                self.resumeTries += 1
+                self.resumeTimer.start(500, True)
+                return
+        MoviePlayer.triggerResumeLogic(self)
 
     def downloadCuesheet(self):
         # Enigma2 remembers positions by the address of the stream, which changes
