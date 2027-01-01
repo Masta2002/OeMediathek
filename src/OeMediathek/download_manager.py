@@ -2,7 +2,7 @@
 """
 Download-Manager Screen fuer OeMediathek.
 Zeigt den laufenden Download und die Warteschlange an.
-Wird aus plugin.py geoeffnet; greift auf die globalen Queue-Variablen zu.
+Wird aus ui.py geoeffnet; greift auf die globalen Queue-Variablen zu.
 """
 
 from time import time
@@ -90,7 +90,7 @@ class OeMediathekDownloadManagerScreen(Screen):
 	def __init__(self, session, active_downloader_ref, queue_ref, cancel_all_fn, cancel_current_fn, status_fn=None, retry_now_fn=None):
 		Screen.__init__(self, session)
 
-		# Referenzen auf die globalen Objekte/Funktionen aus plugin.py
+		# Referenzen auf die globalen Objekte/Funktionen aus ui.py
 		self._get_active = active_downloader_ref
 		self._get_queue = queue_ref
 		self._cancel_all_fn = cancel_all_fn
@@ -163,7 +163,7 @@ class OeMediathekDownloadManagerScreen(Screen):
 	def _oem_queue_summary(self, queue):
 		"""Baut die Kopfzeile der Warteschlange: Anzahl + Gesamtgroesse aller
 		Eintraege, deren Groesse bereits ermittelt wurde (siehe
-		_oem_queue_size_probe in plugin.py); unbekannte Groessen (v.a.
+		_oem_queue_size_probe in ui.py); unbekannte Groessen (v.a.
 		HLS/m3u8) werden separat ausgewiesen statt geschaetzt."""
 		known_total = 0
 		unknown = 0

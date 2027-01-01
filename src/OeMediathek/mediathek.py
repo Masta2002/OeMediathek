@@ -26,8 +26,8 @@ try:
 except ImportError:
     _get_debug_logging = None
 
-# Bekannte Sendernamen fuer die Favoriten-Bereinigung (Duplikat zu CHANNEL_MAP in plugin.py,
-# aber mediathek.py soll ohne plugin.py lauffaehig bleiben).
+# Bekannte Sendernamen fuer die Favoriten-Bereinigung (Duplikat zu CHANNEL_MAP in ui.py,
+# aber mediathek.py soll ohne ui.py lauffaehig bleiben).
 _KNOWN_CHANNELS = {
     "ARD", "ZDF", "ARTE", "3Sat", "NDR", "WDR", "BR", "MDR", "HR", "SWR",
     "RBB", "SR", "ZDFinfo", "ZDFneo", "KiKA", "PHOENIX",

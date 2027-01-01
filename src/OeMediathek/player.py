@@ -16,6 +16,7 @@ from urllib.request import Request as _Request, urlopen
 
 from enigma import eServiceReference
 
+from .cover import coverHelper
 from .display import LcdPlayerSummaryMixin
 from .downloader import get_debug_logging, get_force_exteplayer, get_live_tv_background, load_settings, save_settings
 
@@ -98,7 +99,7 @@ except ImportError:
 class OeStreamPlayer(LcdPlayerSummaryMixin, MoviePlayer):
     ENABLE_RESUME_SUPPORT = False
 
-    def __init__(self, session, service, streams=None, stream_index=0, autoconfigure_serviceapp=True):
+    def __init__(self, session, service, streams=None, stream_index=0, autoconfigure_serviceapp=True, website="", channel=""):
         MoviePlayer.__init__(self, session, service)
         self.skinName = ["MoviePlayer", "InfoBar"]
         self._streams = streams or []
@@ -110,6 +111,7 @@ class OeStreamPlayer(LcdPlayerSummaryMixin, MoviePlayer):
         self._switch_token = 0
         self._showing_offline = False
         self.onClose.append(self.__on_close)
+        coverHelper.start(website, channel)
         if len(self._streams) > 1:
             from Components.ActionMap import ActionMap
             self["_oem_nav"] = ActionMap(
@@ -123,6 +125,7 @@ class OeStreamPlayer(LcdPlayerSummaryMixin, MoviePlayer):
 
     def __on_close(self):
         self._closed = True
+        coverHelper.stop()
         _restore_serviceapp_settings()
 
     def _switch_channel(self, direction):
@@ -166,6 +169,7 @@ class OeStreamPlayer(LcdPlayerSummaryMixin, MoviePlayer):
             if self._closed:
                 return
             self._stream_index = new_idx
+            coverHelper.start(channel=name)
             self._showing_offline = False
             ref = eServiceReference(player_id, 0, stream_url_bytes)
             ref.setName(title_bytes)
@@ -896,7 +900,7 @@ def _resolve_stream(stream_url, title="ÖR Mediathek", force_player_id=None, is_
     return stream_url_bytes, title_bytes, player_id
 
 
-def play_resolved_stream(session, stream_url_bytes, title_bytes, player_id, streams=None, stream_index=0, autoconfigure_serviceapp=True):
+def play_resolved_stream(session, stream_url_bytes, title_bytes, player_id, streams=None, stream_index=0, autoconfigure_serviceapp=True, website="", channel=""):
     """
     GUI-Thread-sicherer Teil: baut nur noch die eServiceReference und oeffnet
     den Player. Macht KEINE Netzwerkzugriffe - darf direkt aus dem GUI-/
@@ -920,19 +924,20 @@ def play_resolved_stream(session, stream_url_bytes, title_bytes, player_id, stre
             except Exception:
                 pass
 
-    session.openWithCallback(_on_player_closed, OeStreamPlayer, ref, streams, stream_index, autoconfigure_serviceapp)
+    session.openWithCallback(_on_player_closed, OeStreamPlayer, ref, streams, stream_index, autoconfigure_serviceapp, website, channel)
 
 
 _active_play_thread_running = False
 
 
-def play_stream_async(session, stream_url, title="ÖR Mediathek", force_player_id=None, is_live=False, autoconfigure_serviceapp=True, streams=None, stream_index=0):
+def play_stream_async(session, stream_url, title="ÖR Mediathek", force_player_id=None, is_live=False, autoconfigure_serviceapp=True, streams=None, stream_index=0, website="", channel=""):
     """
     Einziger Einstiegspunkt fuer ActionMap-Tastendruck-Handler, um einen Stream
     zu starten. Loest die URL in einem Hintergrundthread auf (kann blockierende
     Netzwerkzugriffe machen, siehe _resolve_stream()) und oeffnet den Player
     danach sicher per reactor.callFromThread im GUI-Thread.
     streams/stream_index: optionale flache Senderliste fuer CH+/--Wechsel im Player.
+    website/channel: Sendungsseite und Sender fuer das Bild fuer LCD4linux.
     """
     global _active_play_thread_running
     if _active_play_thread_running:
@@ -957,7 +962,7 @@ def play_stream_async(session, stream_url, title="ÖR Mediathek", force_player_i
                 global _active_play_thread_running
                 _active_play_thread_running = False
                 try:
-                    play_resolved_stream(session, stream_url_bytes, title_bytes, player_id, streams, stream_index, autoconfigure_serviceapp)
+                    play_resolved_stream(session, stream_url_bytes, title_bytes, player_id, streams, stream_index, autoconfigure_serviceapp, website, channel)
                 except Exception:
                     _log("play_stream_async: Fehler bei play_resolved_stream: " + _fmt_exc())
             reactor.callFromThread(_apply)
