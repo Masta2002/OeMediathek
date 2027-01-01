@@ -26,7 +26,8 @@ from .cover import coverHelper
 from .display import LcdIconSummaryMixin, ListPictureMixin, displayHelper, layoutHelper
 from .download_manager import OeMediathekDownloadManagerScreen
 from .downloader import Downloader, convert_mp4_to_ts, getOption, get_auto_convert, get_content_length, get_debug_logging, get_download_extra_info_label, get_download_quality, get_download_quality_label, get_download_subfolder, get_force_exteplayer, get_live_tv_background, get_save_dir, get_serviceapp_autoconfigure, get_stream_quality, get_stream_quality_label, get_tile_wrap_lr, set_auto_convert, set_debug_logging, set_download_extra_info, set_download_quality, set_download_subfolder, set_force_exteplayer, set_live_tv_background, set_save_dir, set_serviceapp_autoconfigure, set_stream_quality, set_tile_wrap_lr, subtitleHelper, toggleOption
-from .mediathek import _mvw_query, add_episode_favorite, add_favorite, channelHelper, get_3sat_highlights, get_all_highlights, get_ard_alpha_highlights, get_ard_highlights, get_arte_highlights, get_br_highlights, get_dw_highlights, get_episode_favorites, get_favorites, get_funk_highlights, get_hr_highlights, get_kika_highlights, get_mdr_highlights, get_ndr_highlights, get_one_highlights, get_orf_highlights, get_phoenix_highlights, get_radio_bremen_highlights, get_rbb_highlights, get_sr_highlights, get_srf_highlights, get_swr_highlights, get_tagesschau24_highlights, get_topics, get_wdr_highlights, get_zdf_highlights, get_zdf_uhd_no_hdr_topics, get_zdf_uhd_shows, get_zdf_uhd_static_episodes, get_zdf_uhd_static_topics, get_zdf_uhd_topic_episodes, get_zdf_uhd_topic_quality, get_zdfinfo_highlights, get_zdfneo_highlights, is_episode_favorite, is_favorite, is_watched, load_search_history, refresh_uhd_static, remove_episode_favorite, remove_favorite, reorder_favorites, resolve_uhd_url, resolve_uhd_url_via_document_api, save_search_history, toggle_watched, uhdHelper, uhd_url_candidates
+from .filters import filterHelper
+from .mediathek import _mvw_query, add_episode_favorite, add_favorite, categoryHelper, channelHelper, get_3sat_highlights, get_all_highlights, get_ard_alpha_highlights, get_ard_highlights, get_arte_highlights, get_br_highlights, get_dw_highlights, get_episode_favorites, get_favorites, get_funk_highlights, get_hr_highlights, get_kika_highlights, get_mdr_highlights, get_ndr_highlights, get_one_highlights, get_orf_highlights, get_phoenix_highlights, get_radio_bremen_highlights, get_rbb_highlights, get_sr_highlights, get_srf_highlights, get_swr_highlights, get_tagesschau24_highlights, get_topics, get_wdr_highlights, get_zdf_highlights, get_zdf_uhd_no_hdr_topics, get_zdf_uhd_shows, get_zdf_uhd_static_episodes, get_zdf_uhd_static_topics, get_zdf_uhd_topic_episodes, get_zdf_uhd_topic_quality, get_zdfinfo_highlights, get_zdfneo_highlights, historyHelper, is_episode_favorite, is_favorite, is_watched, load_search_history, refresh_uhd_static, remove_episode_favorite, remove_favorite, reorder_favorites, resolve_uhd_url, resolve_uhd_url_via_document_api, save_search_history, toggle_watched, uhdHelper, uhd_url_candidates
 from .player import _self_heal_all_serviceapp_backups, black_background_ref, play_stream_async
 
 try:
@@ -445,6 +446,8 @@ LIVE_STREAM_GROUPS = [
 
 _LIVESTREAMS = "livestreams"  # Sentinel fuer SOURCES-Weiche
 _UHD_KACHEL = "uhd_kachel"  # Sentinel fuer ZDF-UHD-Screen
+_HISTORY_KACHEL = "Zuletzt abgespielt"
+_CATEGORY_KACHELN = ("Filme", "Serien", "Dokus")
 
 SOURCES = [
     # Seite 1
@@ -452,15 +455,19 @@ SOURCES = [
     ("Alle Mediatheken", get_all_highlights, "alle.png"),
     ("Live-Streams", _LIVESTREAMS, "live_streams.png"),
     ("Live-Events", None, "live_events.png"),
+    (_HISTORY_KACHEL, historyHelper.load, "zuletzt.png"),
+    ("Filme", partial(categoryHelper.getPrograms, "movies"), "filme.png"),
+    ("Serien", partial(categoryHelper.getPrograms, "series"), "serien.png"),
+    ("Dokus", partial(categoryHelper.getPrograms, "documentaries"), "dokus.png"),
     ("ARD Mediathek", get_ard_highlights, "ard.png"),
     ("ZDF Mediathek", get_zdf_highlights, "zdf.png"),
     ("ZDF UHD", _UHD_KACHEL, "zdf_uhd.png"),
     ("Arte", get_arte_highlights, "arte.png"),
+    # Seite 2
     ("3sat", get_3sat_highlights, "3sat.png"),
     ("NDR Mediathek", get_ndr_highlights, "ndr.png"),
     ("WDR Mediathek", get_wdr_highlights, "wdr.png"),
     ("BR Mediathek", get_br_highlights, "br.png"),
-    # Seite 2
     ("MDR Mediathek", get_mdr_highlights, "mdr.png"),
     ("HR Mediathek", get_hr_highlights, "hr.png"),
     ("SWR Mediathek", get_swr_highlights, "swr.png"),
@@ -470,14 +477,13 @@ SOURCES = [
     ("ZDF Neo", get_zdfneo_highlights, "zdfneo.png"),
     ("KiKA", get_kika_highlights, "kika.png"),
     ("Phoenix", get_phoenix_highlights, "phoenix.png"),
-    # Seite 2 (Forts.)
+    # Seite 3
     ("Radio Bremen", get_radio_bremen_highlights, "radio_bremen.png"),
     ("funk", get_funk_highlights, "funk.png"),
     ("ARD alpha", get_ard_alpha_highlights, "ard_alpha.png"),
     ("ONE", get_one_highlights, "one.png"),
     ("tagesschau24", get_tagesschau24_highlights, "tagesschau24.png"),
     ("DW", get_dw_highlights, "dw.png"),
-    # Seite 3
     ("ORF", get_orf_highlights, "orf.png"),
     ("SRF", get_srf_highlights, "srf.png"),
 ]
@@ -850,7 +856,7 @@ class GroupPreviewHelper:
 				return _u(value).replace("–", "-").replace("—", "-").strip().lower()
 
 			candidates = [normalize(groupName)]
-			if sourceName in ("Alle Mediatheken", "Meine Favoriten") and ": " in groupName:
+			if sourceName in ("Alle Mediatheken", "Meine Favoriten", *_CATEGORY_KACHELN) and ": " in groupName:
 				candidates.append(normalize(groupName.split(": ", 1)[1]))
 			title = normalize(items[0].get("title", ""))
 			if title and title in candidates:
@@ -2708,6 +2714,27 @@ def _save_group_state(order_file, mode, groups):
 # ------------------------------------------------------------------
 # Live-Streams-Screen  (flache Liste aller Sender-Livestreams)
 # ------------------------------------------------------------------
+class FilterDialog:
+	"""Choose what to filter, then the value."""
+
+	def open(self, session, callback):
+		def nameChosen(name):
+			if name:
+				title, choices = filterHelper.CHOICES[name]
+				session.openWithCallback(partial(valueChosen, name), OeMediathekPickerScreen, title=f"{title}:", choices=choices)
+
+		def valueChosen(name, value):
+			if value and value != filterHelper.getValue(name):
+				filterHelper.setValue(name, value)
+				callback()
+
+		names = [(f"{title}: {filterHelper.getText(name)}", name) for name, (title, choices) in filterHelper.CHOICES.items()]
+		session.openWithCallback(nameChosen, OeMediathekPickerScreen, title="Filter", choices=names)
+
+
+filterDialog = FilterDialog()
+
+
 class OeMediathekLivestreamScreen(LcdIconSummaryMixin, _CustomListMixin, Screen):
 
     _CL_ROWS = _LIST_ROWS
@@ -3622,6 +3649,9 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 		self.loader = loader
 		self.force_uhd = force_uhd
 		self.zdf_uhd_static = zdf_uhd_static
+		self.isHistory = source_name == _HISTORY_KACHEL
+		self.isCategory = source_name in _CATEGORY_KACHELN
+		self.pageOffsets = {}  # With a filter a page can take more than one request.
 
 		self.page = 0
 		self.mode = MODE_GROUPS
@@ -3862,6 +3892,9 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 	def _start_fetch(self):
 		if self._fetching:
 			return
+		if self.isHistory:
+			self.showHistory()
+			return
 		_log("Fetch Seite %d" % self.page)
 		self._fetching = True
 		self._fetch_target = "groups"
@@ -3876,7 +3909,7 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 
 	def _fetch_thread(self):
 		try:
-			if self.sort_mode in ("az", "za"):
+			if self.sort_mode in ("az", "za") and not self.isCategory:
 				if self.page == 0:
 					self._az_topics_cache = None
 				if self._az_topics_cache is None:
@@ -3902,9 +3935,18 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 					min_duration=self.min_duration,
 					sort_by=self.sort_mode,
 				)
+				api_offset += FETCH_SIZE
+				if self.source_name != "Meine Favoriten" and filterHelper.isActive():
+					rounds = 1
+					while len(res) < 30 and rc >= FETCH_SIZE and rounds < 4 and api_offset < total:
+						more, total, rc = self.loader(offset=api_offset, size=FETCH_SIZE, search_term=self.current_search, min_duration=self.min_duration, sort_by=self.sort_mode)
+						res += more
+						api_offset += FETCH_SIZE
+						rounds += 1
+				self.pageOffsets[self.page + 1] = api_offset
 				self._fetch_result = res
 				self._fetch_total = total
-				self._fetch_next_api_offset = api_offset + FETCH_SIZE
+				self._fetch_next_api_offset = api_offset
 				self._fetch_last_rc_full = (rc >= FETCH_SIZE)
 		except Exception:
 			self._fetch_error = _fmt_exc()
@@ -3936,15 +3978,17 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 
 		if not raw and self.page == 0:
 			if self.source_name != "Meine Favoriten":
-				self["status_label"].setText("Keine Inhalte gefunden.")
+				self["status_label"].setText(self.withFilter("Keine Inhalte gefunden."))
 				self._set_list([])
+				self._loaded = True
+				self._update_red_hint()  # The filter can be the reason.
 				return
 			self.groups = []
 			self.groups_filtered = []
 			self._show_groups()
 			return
 
-		if self.sort_mode in ("az", "za"):
+		if self.sort_mode in ("az", "za") and not self.isCategory:
 			self._has_more = getattr(self, "_fetch_az_has_more", False)
 			self._paged_total = self._fetch_total
 			self._paged_has_more = self._has_more
@@ -3955,7 +3999,7 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 			self._paged_has_more = self._has_more
 		self.all_items = raw
 
-		self.groups = _build_groups(raw, self.sort_mode)
+		self.groups = _build_groups(raw, "timestamp" if self.isCategory else self.sort_mode)  # Categories are sorted by the server.
 		self.groups_filtered = _relevance_sort(self.groups, self.current_search)
 		self.groups_filtered = _inject_direct_hits(self.groups_filtered, self.current_search)
 		self._show_groups()
@@ -4076,7 +4120,7 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 			return 0
 		if self.force_uhd:
 			return 0
-		if self.source_name in ("Meine Favoriten", "Alle Mediatheken"):
+		if self.source_name in ("Meine Favoriten", "Alle Mediatheken") or self.isCategory:
 			return 0
 		if self.source_name in self._NO_SN_SOURCES:
 			return 1  # nur SV
@@ -4116,6 +4160,8 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 			status_text += " (Suche: %s)" % self.current_search
 		elif self.alpha_letter:
 			status_text += "  [%s]" % self.alpha_letter
+		if self.source_name != "Meine Favoriten":
+			status_text = self.withFilter(status_text)
 		self["status_label"].setText(_b(status_text))
 
 		# Keine Gruppen-Favoriten aber Episoden-Favoriten vorhanden → direkt wechseln.
@@ -4158,6 +4204,64 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 		self._first_desc_timer = eTimer()
 		self._first_desc_timer.callback.append(self._force_first_desc)
 		self._first_desc_timer.start(300, True)
+
+	def withFilter(self, text):
+		active = "" if self.force_uhd else filterHelper.getActiveText()
+		return f"{text}  ·  {active}" if active else text
+
+	def openFilter(self):
+		if not self._fetching and not self.force_uhd and self.source_name != "Meine Favoriten":
+			filterDialog.open(self.session, self.filterChanged)
+
+	def filterChanged(self):
+		self._sv_mode = self._sn_mode = False
+		self.preSvSnState = None
+		self.alpha_letter = None
+		self._groups_next_api_offset = 0
+		self["title_label"].setText(self.source_name)
+		self._reload_favorites()  # Loads the groups of every source.
+
+	def showHistory(self):
+		self.cur_episodes = historyHelper.load()
+		self.mode = MODE_EPISODES
+		self._loaded = True
+		self.last_index = -1
+		self["status_label"].setText(f"{len(self.cur_episodes)} Sendungen" if self.cur_episodes else "Noch nichts abgespielt")
+		self._set_list(self.historyLabels())
+		if self.cur_episodes:
+			self["hint_green"].setText("Eintrag entfernen")
+			self["hint_yellow"].setText("Liste leeren")
+			self._update_red_hint()
+			self._update_blue_hint()
+			self._update_info_hint()
+		else:
+			self._set_hint_menu("")
+			for name in ("description_text", "hint_red", "hint_green", "hint_yellow", "hint_blue", "hint_info"):
+				self[name].setText("")
+
+	def historyLabels(self):
+		labels = []
+		for item in self.cur_episodes:
+			channel, group = item.get("channel") or "", item.get("group") or ""
+			prefix = f"{channelHelper.displayName(channel)}: "  # The channel is already at the end of the label.
+			labels.append(_episode_label(item["title"], group[len(prefix):] if group.startswith(prefix) else group, watched=is_watched(historyHelper.getUrl(item)), season=item.get("season"), episode=item.get("episode"), channel=channel))
+		return labels
+
+	def removeHistoryEntry(self):
+		index = self._get_list_index()
+		if index is not None and index < len(self.cur_episodes):
+			historyHelper.remove(self.cur_episodes[index])
+			self.showHistory()
+			self._list_focus(index)
+
+	def clearHistory(self):
+		def chosen(value):
+			if value:
+				historyHelper.clear()
+				self.showHistory()
+
+		if self.cur_episodes:
+			self.session.openWithCallback(chosen, OeMediathekPickerScreen, title="Liste wirklich leeren?", choices=[("Nein", False), ("Ja", True)])
 
 	def _prefetch_sv_sn(self, mode):
 		"""Laedt bis zu 1000 Eintraege bevor SV/SN-Datepicker geoeffnet wird."""
@@ -4425,7 +4529,8 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 		self.ep_total = 0
 		self.ep_has_more = False
 		self._ep_next_api_offset = 0
-		self.sort_mode = "timestamp"
+		if not self.isCategory:
+			self.sort_mode = "timestamp"
 		self._fetching = True
 		self._fetch_target = "episodes"
 		self._fetch_episodes_result = []
@@ -4435,7 +4540,9 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 
 		group_str = _u(gname)
 
-		title_text = _u(self.source_name) + " | " + _u(group_str)
+		title_text = _u(self.source_name)
+		if not (gitems and gitems[0].get("single")):  # The title of a film is already in the list.
+			title_text += " | " + _u(group_str)
 		self["title_label"].setText(title_text)
 
 		# Favoriten haben ohnehin schon alle lokalen Folgen geladen (bis zu 500)
@@ -4458,7 +4565,7 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 	def _fetch_episodes_thread(self, gname, local_items):
 		try:
 			# UHD-Modus: pre-verifizierte Episoden direkt verwenden, kein MVW-Refetch
-			if self.force_uhd and local_items:
+			if local_items and (self.force_uhd or local_items[0].get("single")):
 				self._fetch_episodes_result = list(local_items)
 				self._fetch_error = None
 				self._fetching = False
@@ -4530,7 +4637,7 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 			self._ep_next_api_offset = api_offset
 
 			if not exact_items:
-				exact_items = list(local_items)
+				exact_items = [x for x in local_items if x.get("stream_url_hd") or x.get("stream_url_sd")]  # From A-Z there are only names.
 
 			self._fetch_episodes_result = exact_items
 			self._fetch_error = None
@@ -4570,7 +4677,7 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 		if self.ep_total > 0 and (self.ep_has_more or self.ep_page > 0):
 			self["status_label"].setText(_b("%d  ·  ~%d gesamt" % (len(self.cur_episodes), self.ep_total)))
 		else:
-			self["status_label"].setText("%d Folgen" % len(self.cur_episodes))
+			self["status_label"].setText(self.withFilter("%d Folgen" % len(self.cur_episodes)))
 		if self._ep_sort_mode == "title":
 			_ep_sort_lbl = "A-Z lokal (1000)"
 		elif self._ep_sort_mode == "title_all":
@@ -4775,7 +4882,7 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 		Sammel-Downloads (_do_bulk_download). target_dir wird bei Sammel-Downloads
 		und optional bei Einzel-Downloads gesetzt (Unterordner pro Sendung)."""
 		try:
-			if self.force_uhd:
+			if self.force_uhd or item.get("uhd"):
 				base = _episode_stream_url(item)
 				if not base:
 					callback("failed")
@@ -4885,7 +4992,10 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 			self._cancel_recheck_timer = t
 
 	def on_download_menu(self):
-		"""Choose all, one season, or only marked episodes for a bulk download."""
+		"""Choose all, one season, or only marked episodes for a bulk download. In the other lists: the filter."""
+		if self.mode == MODE_GROUPS:
+			self.openFilter()
+			return
 		if self.mode != MODE_EPISODES or not self.cur_episodes or getattr(self, "_download_menu_open", False):
 			return
 		seasons = sorted({_effective_season(x) for x in self.cur_episodes} - {None})
@@ -5015,11 +5125,12 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 						self["status_label"].setText(_b("Noch nicht verfügbar, geplant: %s" % strftime("%d.%m.%y %H:%M", localtime(item["timestamp"]))))
 						return
 
-					if self.force_uhd:
+					if self.force_uhd or item.get("uhd"):
 						base = _episode_stream_url(item)
 						if not base:
 							self["status_label"].setText(_b("Kein Stream verfügbar"))
 							return
+						historyHelper.add({**item, "uhd": True})
 						_title = item["title"]
 						_sess = self.session
 						_web = item.get("url_website", "")
@@ -5048,9 +5159,8 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 
 					sq = get_stream_quality()
 					if len(options) > 1 and sq == "ask":
-						_title = item["title"]
 						self.session.openWithCallback(
-							lambda url, t=_title, w=item.get("url_website") or "", c=item.get("channel") or "": self.play_selected_quality(url, t, w, c),
+							lambda url, x=item: self.play_selected_quality(url, x),
 							OeMediathekPickerScreen,
 							title="Qualität wählen:",
 							choices=options,
@@ -5058,6 +5168,7 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 					elif options:
 						url = (url_sd if (url_sd and url_sd != url_hd) else url_hd) if sq == "720p" else (url_hd if url_hd else url_sd)
 						_log("Starte direkt: " + str(item["title"]))
+						historyHelper.add(item)
 						play_stream_async(self.session, url, item["title"], website=item.get("url_website") or "", channel=item.get("channel") or "")
 					else:
 						self["status_label"].setText(_b("Kein Stream gefunden!"))
@@ -5065,10 +5176,11 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 		except Exception:
 			_log("on_ok Fehler: " + _fmt_exc())
 
-	def play_selected_quality(self, url, title, website="", channel=""):
+	def play_selected_quality(self, url, item):
 		if url:
-			_log("Starte (Auswahl): " + str(title))
-			play_stream_async(self.session, url, title, website=website, channel=channel)
+			_log("Starte (Auswahl): " + str(item["title"]))
+			historyHelper.add(item)
+			play_stream_async(self.session, url, item["title"], website=item.get("url_website") or "", channel=item.get("channel") or "")
 
 	def on_cancel(self):
 		if self._ep_fav_sort_mode:
@@ -5093,7 +5205,7 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 			self._show_groups()
 			return
 		if self.mode == MODE_EPISODES:
-			if self._fav_show_episodes:
+			if self._fav_show_episodes or self.isHistory:
 				self.close()
 				return
 			if self._sv_mode or self._sn_mode:
@@ -5131,6 +5243,8 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 			return
 		elif self.source_name == "Meine Favoriten":
 			self._fav_toggle_sort_mode()
+		elif self.isCategory:
+			self.openFilter()
 		else:
 			self.open_alpha_picker()
 
@@ -5414,7 +5528,7 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 		self["hint_info"].setText(_b("INFO / EPG\nMarkieren"))
 
 	def _update_ep_sort_hint(self):
-		if self.mode != MODE_EPISODES:
+		if self.mode != MODE_EPISODES or self.isHistory:
 			return
 		if self.source_name == "Meine Favoriten" and self._fav_show_episodes:
 			return
@@ -5540,8 +5654,11 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 				self["hint_red"].setText(_b("Fertig"))
 			else:
 				self["hint_red"].setText(_b("Sortieren"))
-		else:
+		elif self.isCategory:
 			self._set_hint_menu("")
+			self["hint_red"].setText("Filter")
+		else:
+			self._set_hint_menu("MENU = Filter")
 			self["hint_red"].setText("ABC-Auswahl")
 
 	def next_page(self):
@@ -5571,7 +5688,7 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 		if self.page == 0 or self._sv_mode or self._sn_mode:
 			return
 		self.page -= 1
-		self._groups_next_api_offset = self.page * (PAGE_SIZE * 5)
+		self._groups_next_api_offset = self.pageOffsets.get(self.page, 0) if self.page else 0
 		self._paged_total = 0
 		self._paged_has_more = False
 		self.all_items = []
@@ -5599,6 +5716,7 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 	# In der Episodenansicht nur "timestamp" (kein "az" — wuerde nur aktuelle Seite sortieren)
 	_SORT_CYCLE_GROUPS = ["timestamp", "az", "za"]
 	_SORT_CYCLE_EPISODES = ["timestamp"]
+	_SORT_CYCLE_CATEGORY = ["timestamp", "az"]  # The names of the topics do not tell the category.
 	_SORT_LABELS = {
 		"timestamp": "Neueste zuerst",
 		"az": "A-Z",
@@ -5612,8 +5730,13 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 	def _current_sort_label(self):
 		return OeMediathekScreen._SORT_LABELS.get(self.sort_mode, "Neueste zuerst")
 
+	def getSortCycle(self):
+		if self.mode != MODE_GROUPS:
+			return self._SORT_CYCLE_EPISODES
+		return self._SORT_CYCLE_CATEGORY if self.isCategory else self._SORT_CYCLE_GROUPS
+
 	def _next_sort_hint(self):
-		cycle = self._SORT_CYCLE_GROUPS if self.mode == MODE_GROUPS else self._SORT_CYCLE_EPISODES
+		cycle = self.getSortCycle()
 		if len(cycle) <= 1:
 			return ""
 		idx = cycle.index(self.sort_mode) if self.sort_mode in cycle else 0
@@ -5643,7 +5766,7 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 					self._show_toast(_b("Reihenfolge zurückgesetzt"), added=True)
 				return
 
-			cycle = self._SORT_CYCLE_GROUPS if self.mode == MODE_GROUPS else self._SORT_CYCLE_EPISODES
+			cycle = self.getSortCycle()
 			if len(cycle) <= 1:
 				return
 			idx = cycle.index(self.sort_mode) if self.sort_mode in cycle else 0
@@ -5660,6 +5783,7 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 						self._show_groups()
 					else:
 						self.page = 0
+						self._groups_next_api_offset = 0
 						self.groups = []
 						self.groups_filtered = []
 						self._set_list([])
@@ -5690,7 +5814,9 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 			_log("cycle_sort: " + _fmt_exc())
 
 	def on_green(self):
-		if self._ep_fav_sort_mode or self._fav_sort_mode:
+		if self.isHistory:
+			self.removeHistoryEntry()
+		elif self._ep_fav_sort_mode or self._fav_sort_mode:
 			self.cycle_sort()
 		elif self.source_name == "Meine Favoriten" and self.mode == MODE_GROUPS:
 			# Lokale Favoriten-Gruppen nicht per API nachladen; Sortieren ueber Rot.
@@ -5723,7 +5849,7 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 			toggle_watched(url)
 			is_direct_hits = _u(self.cur_group_name).startswith(">> Direkte Treffer")
 			show_group = is_direct_hits or self.source_name == "Meine Favoriten"
-			self._list_items = [_episode_label(x["title"], x.get("group") if show_group else None, watched=is_watched(x.get("stream_url_hd") or x.get("stream_url_sd") or ""), season=x.get("season"), episode=x.get("episode"), channel=x.get("channel") if self._fav_show_episodes else None) for x in self.cur_episodes]
+			self._list_items = self.historyLabels() if self.isHistory else [_episode_label(x["title"], x.get("group") if show_group else None, watched=is_watched(x.get("stream_url_hd") or x.get("stream_url_sd") or ""), season=x.get("season"), episode=x.get("episode"), channel=x.get("channel") if self._fav_show_episodes else None) for x in self.cur_episodes]
 			self._list_focus(idx)
 			self._update_info_hint()
 		except Exception:
@@ -5767,6 +5893,8 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 	def on_yellow(self):
 		if self.source_name == "Meine Favoriten" and not self._fav_sort_mode:
 			self._fav_toggle_episode_view()
+		elif self.isHistory:
+			self.clearHistory()
 		else:
 			self.open_search()
 
@@ -6463,6 +6591,7 @@ class OeMediathekSettingsScreen(LcdIconSummaryMixin, Screen):
 		("Abspielposition merken:", 18, partial(getOption, "resume"), "Beim nächsten Start einer Sendung dort weitermachen, wo sie beendet wurde."),
 		("exteplayer3 für VOD-Streams:", 8, get_force_exteplayer, "Mediathek-Episoden über exteplayer3 statt den internen Player abspielen."),
 		("ServiceApp für Live-Streams konfigurieren:", 4, get_serviceapp_autoconfigure, "ServiceApp automatisch für synchrone Live-Stream-Wiedergabe einrichten."),
+		("Filter für Fassungen und Sprache:", 19, filterHelper.isActive, "Hörfassungen, Gebärdensprache, Sprache. In den Listen auch mit MENU, gilt nicht für Favoriten und ZDF UHD."),
 		("Live TV im Hintergrund:", 10, get_live_tv_background, "Bei AUS wird der laufende Sender beim Öffnen angehalten und beim Verlassen wiederhergestellt."),
 		("Seite wechseln mit Links/Rechts:", 3, get_tile_wrap_lr, "Mit Links/Rechts im Hauptmenü zwischen den Seiten blättern."),
 		("Icon auf Frontdisplay:", 12, displayHelper.getModeLabel, "Aus, Immer (auch bei Wiedergabe) oder Nur im Plugin-Menü (nicht bei Wiedergabe)."),
@@ -6477,9 +6606,9 @@ class OeMediathekSettingsScreen(LcdIconSummaryMixin, Screen):
 
 	# Layout-Konstanten je Auflösung: (x, y_first_row, row_h, font_title, font_row, font_hint, w, h, status_w)
 	if IS_FHD:
-		_L = (40, 90, 43, 42, 30, 26, 840, 516, 140)
+		_L = (40, 90, 41, 42, 30, 26, 840, 516, 140)
 	else:
-		_L = (27, 60, 28, 28, 20, 17, 560, 344, 93)
+		_L = (27, 60, 27, 28, 20, 17, 560, 344, 93)
 
 	@classmethod
 	def _make_skin(cls):
@@ -6613,6 +6742,8 @@ class OeMediathekSettingsScreen(LcdIconSummaryMixin, Screen):
 			self.selectSubtitleMode()
 		elif action_id == 14:
 			self.toggleCover()
+		elif action_id == 19:
+			filterDialog.open(self.session, self._refresh)
 		elif action_id in self.OPTIONS:
 			toggleOption(self.OPTIONS[action_id])
 			self._refresh()
