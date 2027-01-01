@@ -195,20 +195,20 @@ LIVE_EVENT_GROUPS = [
 	("ARD / Sportschau", [
 		("ARD Event 1 (weltweit)", "https://ardevent1.akamaized.net/hls/live/681511/wdr_msl4_ardevent1/master.m3u8"),
 		("ARD Event 2 (DE)", "https://ardevent2.akamaized.net/hls/live/681512/wdr_msl4_ardevent2/master.m3u8"),
-		("Sportschau Event 1", "http://sportschau-event.ard-mcdn.de/sportschau/event01/hls/de/master.m3u8"),
-		("Sportschau Event 2", "http://sportschau-event.ard-mcdn.de/sportschau/event02/hls/de/master.m3u8"),
-		("Sportschau Event 3", "http://sportschau-event.ard-mcdn.de/sportschau/event03/hls/de/master.m3u8"),
-		("Sportschau Event 4", "http://sportschau-event.ard-mcdn.de/sportschau/event04/hls/de/master.m3u8"),
-		("Sportschau Event 5", "http://sportschau-event.ard-mcdn.de/sportschau/event05/hls/de/master.m3u8"),
-		("Sportschau Event 6", "http://sportschau-event.ard-mcdn.de/sportschau/event06/hls/de/master.m3u8"),
-		("Sportschau Event 7", "http://sportschau-event.ard-mcdn.de/sportschau/event07/hls/de/master.m3u8"),
-		("Sportschau Event 8", "http://sportschau-event.ard-mcdn.de/sportschau/event08/hls/de/master.m3u8"),
-		("Sportschau Event 9", "http://sportschau-event.ard-mcdn.de/sportschau/event09/hls/de/master.m3u8"),
-		("Sportschau Event 10", "http://sportschau-event.ard-mcdn.de/sportschau/event10/hls/de/master.m3u8"),
-		("Sportschau Event 11", "http://sportschau-event.ard-mcdn.de/sportschau/event11/hls/de/master.m3u8"),
-		("Sportschau Event 12", "http://sportschau-event.ard-mcdn.de/sportschau/event12/hls/de/master.m3u8"),
-		("Sportschau Event 13", "http://sportschau-event.ard-mcdn.de/sportschau/event13/hls/de/master.m3u8"),
-		("Sportschau Event 13+", "http://sportschau-event.ard-mcdn.de/sportschau/event13-ma/hls/de/master.m3u8"),
+		("Sportschau Event 1", "https://sportschau-event.ard-mcdn.de/sportschau/event01/hls/de/master.m3u8"),
+		("Sportschau Event 2", "https://sportschau-event.ard-mcdn.de/sportschau/event02/hls/de/master.m3u8"),
+		("Sportschau Event 3", "https://sportschau-event.ard-mcdn.de/sportschau/event03/hls/de/master.m3u8"),
+		("Sportschau Event 4", "https://sportschau-event.ard-mcdn.de/sportschau/event04/hls/de/master.m3u8"),
+		("Sportschau Event 5", "https://sportschau-event.ard-mcdn.de/sportschau/event05/hls/de/master.m3u8"),
+		("Sportschau Event 6", "https://sportschau-event.ard-mcdn.de/sportschau/event06/hls/de/master.m3u8"),
+		("Sportschau Event 7", "https://sportschau-event.ard-mcdn.de/sportschau/event07/hls/de/master.m3u8"),
+		("Sportschau Event 8", "https://sportschau-event.ard-mcdn.de/sportschau/event08/hls/de/master.m3u8"),
+		("Sportschau Event 9", "https://sportschau-event.ard-mcdn.de/sportschau/event09/hls/de/master.m3u8"),
+		("Sportschau Event 10", "https://sportschau-event.ard-mcdn.de/sportschau/event10/hls/de/master.m3u8"),
+		("Sportschau Event 11", "https://sportschau-event.ard-mcdn.de/sportschau/event11/hls/de/master.m3u8"),
+		("Sportschau Event 12", "https://sportschau-event.ard-mcdn.de/sportschau/event12/hls/de/master.m3u8"),
+		("Sportschau Event 13", "https://sportschau-event.ard-mcdn.de/sportschau/event13/hls/de/master.m3u8"),
+		("Sportschau Event 13+", "https://sportschau-event.ard-mcdn.de/sportschau/event13-ma/hls/de/master.m3u8"),
 	]),
 	("WDR Spezial", [
 		("WDR Spezial 1", "https://wdrspezial.akamaized.net/hls/live/2012020/wdr_spezial1/index.m3u8"),
@@ -256,34 +256,34 @@ LIVE_EVENT_GROUPS = [
 		("ZDF sportstudio 23", "https://zdf-hls-23.akamaized.net/hls/live/2016506/de/high/master.m3u8"),
 	]),
 	("HR Event", [
-		("HR Event 1", "http://hr-event.ard-mcdn.de/sportschau/event01/hls/de/master.m3u8"),
-		("HR Event 2", "http://hr-event.ard-mcdn.de/sportschau/event02/hls/de/master.m3u8"),
-		("HR Event 3", "http://hr-event.ard-mcdn.de/sportschau/event03/hls/de/master.m3u8"),
-		("HR Event 4", "http://hr-event.ard-mcdn.de/sportschau/event04/hls/de/master.m3u8"),
-		("HR Event 5", "http://hr-event.ard-mcdn.de/sportschau/event05/hls/de/master.m3u8"),
-		("HR Event 6", "http://hr-event.ard-mcdn.de/sportschau/event06/hls/de/master.m3u8"),
-		("HR Event 7", "http://hr-event.ard-mcdn.de/sportschau/event07/hls/de/master.m3u8"),
-		("HR Event 8", "http://hr-event.ard-mcdn.de/sportschau/event08/hls/de/master.m3u8"),
-		("HR Event 9", "http://hr-event.ard-mcdn.de/sportschau/event09/hls/de/master.m3u8"),
-		("HR Event 10", "http://hr-event.ard-mcdn.de/sportschau/event10/hls/de/master.m3u8"),
-		("HR Event 11", "http://hr-event.ard-mcdn.de/sportschau/event11/hls/de/master.m3u8"),
-		("HR Event 12", "http://hr-event.ard-mcdn.de/sportschau/event12/hls/de/master.m3u8"),
-		("HR Event 13", "http://hr-event.ard-mcdn.de/sportschau/event13/hls/de/master.m3u8"),
+		("HR Event 1", "https://hr-event.ard-mcdn.de/sportschau/event01/hls/de/master.m3u8"),
+		("HR Event 2", "https://hr-event.ard-mcdn.de/sportschau/event02/hls/de/master.m3u8"),
+		("HR Event 3", "https://hr-event.ard-mcdn.de/sportschau/event03/hls/de/master.m3u8"),
+		("HR Event 4", "https://hr-event.ard-mcdn.de/sportschau/event04/hls/de/master.m3u8"),
+		("HR Event 5", "https://hr-event.ard-mcdn.de/sportschau/event05/hls/de/master.m3u8"),
+		("HR Event 6", "https://hr-event.ard-mcdn.de/sportschau/event06/hls/de/master.m3u8"),
+		("HR Event 7", "https://hr-event.ard-mcdn.de/sportschau/event07/hls/de/master.m3u8"),
+		("HR Event 8", "https://hr-event.ard-mcdn.de/sportschau/event08/hls/de/master.m3u8"),
+		("HR Event 9", "https://hr-event.ard-mcdn.de/sportschau/event09/hls/de/master.m3u8"),
+		("HR Event 10", "https://hr-event.ard-mcdn.de/sportschau/event10/hls/de/master.m3u8"),
+		("HR Event 11", "https://hr-event.ard-mcdn.de/sportschau/event11/hls/de/master.m3u8"),
+		("HR Event 12", "https://hr-event.ard-mcdn.de/sportschau/event12/hls/de/master.m3u8"),
+		("HR Event 13", "https://hr-event.ard-mcdn.de/sportschau/event13/hls/de/master.m3u8"),
 	]),
 	("MDR Event", [
-		("MDR Event 1", "http://mdr-event.ard-mcdn.de/sportschau/event01/hls/de/master.m3u8"),
-		("MDR Event 2", "http://mdr-event.ard-mcdn.de/sportschau/event02/hls/de/master.m3u8"),
-		("MDR Event 3", "http://mdr-event.ard-mcdn.de/sportschau/event03/hls/de/master.m3u8"),
-		("MDR Event 4", "http://mdr-event.ard-mcdn.de/sportschau/event04/hls/de/master.m3u8"),
-		("MDR Event 5", "http://mdr-event.ard-mcdn.de/sportschau/event05/hls/de/master.m3u8"),
-		("MDR Event 6", "http://mdr-event.ard-mcdn.de/sportschau/event06/hls/de/master.m3u8"),
-		("MDR Event 7", "http://mdr-event.ard-mcdn.de/sportschau/event07/hls/de/master.m3u8"),
-		("MDR Event 8", "http://mdr-event.ard-mcdn.de/sportschau/event08/hls/de/master.m3u8"),
-		("MDR Event 9", "http://mdr-event.ard-mcdn.de/sportschau/event09/hls/de/master.m3u8"),
-		("MDR Event 10", "http://mdr-event.ard-mcdn.de/sportschau/event10/hls/de/master.m3u8"),
-		("MDR Event 11", "http://mdr-event.ard-mcdn.de/sportschau/event11/hls/de/master.m3u8"),
-		("MDR Event 12", "http://mdr-event.ard-mcdn.de/sportschau/event12/hls/de/master.m3u8"),
-		("MDR Event 13", "http://mdr-event.ard-mcdn.de/sportschau/event13/hls/de/master.m3u8"),
+		("MDR Event 1", "https://mdr-event.ard-mcdn.de/sportschau/event01/hls/de/master.m3u8"),
+		("MDR Event 2", "https://mdr-event.ard-mcdn.de/sportschau/event02/hls/de/master.m3u8"),
+		("MDR Event 3", "https://mdr-event.ard-mcdn.de/sportschau/event03/hls/de/master.m3u8"),
+		("MDR Event 4", "https://mdr-event.ard-mcdn.de/sportschau/event04/hls/de/master.m3u8"),
+		("MDR Event 5", "https://mdr-event.ard-mcdn.de/sportschau/event05/hls/de/master.m3u8"),
+		("MDR Event 6", "https://mdr-event.ard-mcdn.de/sportschau/event06/hls/de/master.m3u8"),
+		("MDR Event 7", "https://mdr-event.ard-mcdn.de/sportschau/event07/hls/de/master.m3u8"),
+		("MDR Event 8", "https://mdr-event.ard-mcdn.de/sportschau/event08/hls/de/master.m3u8"),
+		("MDR Event 9", "https://mdr-event.ard-mcdn.de/sportschau/event09/hls/de/master.m3u8"),
+		("MDR Event 10", "https://mdr-event.ard-mcdn.de/sportschau/event10/hls/de/master.m3u8"),
+		("MDR Event 11", "https://mdr-event.ard-mcdn.de/sportschau/event11/hls/de/master.m3u8"),
+		("MDR Event 12", "https://mdr-event.ard-mcdn.de/sportschau/event12/hls/de/master.m3u8"),
+		("MDR Event 13", "https://mdr-event.ard-mcdn.de/sportschau/event13/hls/de/master.m3u8"),
 	]),
 	("MDR Event (weltweit)", [
 		("MDR Event 1 (weltweit)", "https://mdrevent1wwhls.akamaized.net/hls/live/2025205/mdrevent1ww/master.m3u8"),
@@ -350,46 +350,46 @@ LIVE_STREAM_GROUPS = [
         ("3sat", "https://zdf-hls-18.akamaized.net/hls/live/2016501/dach/high/master.m3u8"),
     ]),
     ("ARD Das Erste", [
-        ("Das Erste (DE)", "http://daserste-live.ard-mcdn.de/daserste/live/hls/de/master.m3u8"),
-        ("Das Erste (International)", "http://daserste-live.ard-mcdn.de/daserste/live/hls/int/master.m3u8"),
+        ("Das Erste (DE)", "https://daserste-live.ard-mcdn.de/daserste/live/hls/de/master.m3u8"),
+        ("Das Erste (International)", "https://daserste-live.ard-mcdn.de/daserste/live/hls/int/master.m3u8"),
     ]),
     ("ARD alpha", [
-        ("ARD alpha (DE)", "http://mcdn.br.de/br/fs/ard_alpha/hls/de/master.m3u8"),
-        ("ARD alpha (International)", "http://mcdn.br.de/br/fs/ard_alpha/hls/int/master.m3u8"),
+        ("ARD alpha (DE)", "https://mcdn.br.de/br/fs/ard_alpha/hls/de/master.m3u8"),
+        ("ARD alpha (International)", "https://mcdn.br.de/br/fs/ard_alpha/hls/int/master.m3u8"),
     ]),
     ("Arte", [
         ("Arte (Deutsch)", "https://arteliveext.akamaized.net/hls/live/2030993/artelive_de/index.m3u8"),
         ("Arte (Français)", "https://artesimulcast.akamaized.net/hls/live/2031003/artelive_fr/index.m3u8"),
     ]),
     ("BR", [
-        ("BR Süd (DE)", "http://mcdn.br.de/br/fs/bfs_sued/hls/de/master.m3u8"),
-        ("BR Süd (International)", "http://mcdn.br.de/br/fs/bfs_sued/hls/int/master.m3u8"),
-        ("BR Nord", "http://mcdn.br.de/br/fs/bfs_nord/hls/de/master.m3u8"),
+        ("BR Süd (DE)", "https://mcdn.br.de/br/fs/bfs_sued/hls/de/master.m3u8"),
+        ("BR Süd (International)", "https://mcdn.br.de/br/fs/bfs_sued/hls/int/master.m3u8"),
+        ("BR Nord", "https://mcdn.br.de/br/fs/bfs_nord/hls/de/master.m3u8"),
     ]),
     ("DW", [
         ("DW", "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8"),
         ("DW+", "https://dwamdstream110.akamaized.net/hls/live/2017971/dwstream110/index.m3u8"),
     ]),
     ("HR", [
-        ("HR", "http://hr-live.ard-mcdn.de/hr/live/hls/de/master.m3u8"),
+        ("HR", "https://hr-live.ard-mcdn.de/hr/live/hls/de/master.m3u8"),
     ]),
     ("KiKA", [
-        ("KiKA", "http://kika-live.ard-mcdn.de/kika/live/hls/de/master.m3u8"),
+        ("KiKA", "https://kika-live.ard-mcdn.de/kika/live/hls/de/master.m3u8"),
     ]),
     ("MDR", [
-        ("MDR", "http://mdr-live.ard-mcdn.de/mdr/live/hls/de/master.m3u8"),
+        ("MDR", "https://mdr-live.ard-mcdn.de/mdr/live/hls/de/master.m3u8"),
         ("MDR Sachsen", "https://mdrtvsnhls.akamaized.net/hls/live/2016928/mdrtvsn/master.m3u8"),
         ("MDR Sachsen-Anhalt", "https://mdrtvsahls.akamaized.net/hls/live/2016879/mdrtvsa/master.m3u8"),
         ("MDR Thüringen", "https://mdrtvthhls.akamaized.net/hls/live/2016880/mdrtvth/master.m3u8"),
     ]),
     ("NDR", [
-        ("NDR Niedersachsen", "http://mcdn.ndr.de/ndr/hls/ndr_fs/ndr_nds/master.m3u8"),
-        ("NDR Hamburg", "http://mcdn.ndr.de/ndr/hls/ndr_fs/ndr_hh/master.m3u8"),
-        ("NDR Mecklenburg-Vorpommern", "http://mcdn.ndr.de/ndr/hls/ndr_fs/ndr_mv/master.m3u8"),
-        ("NDR Schleswig-Holstein", "http://mcdn.ndr.de/ndr/hls/ndr_fs/ndr_sh/master.m3u8"),
+        ("NDR Niedersachsen", "https://mcdn.ndr.de/ndr/hls/ndr_fs/ndr_nds/master.m3u8"),
+        ("NDR Hamburg", "https://mcdn.ndr.de/ndr/hls/ndr_fs/ndr_hh/master.m3u8"),
+        ("NDR Mecklenburg-Vorpommern", "https://mcdn.ndr.de/ndr/hls/ndr_fs/ndr_mv/master.m3u8"),
+        ("NDR Schleswig-Holstein", "https://mcdn.ndr.de/ndr/hls/ndr_fs/ndr_sh/master.m3u8"),
     ]),
     ("ONE", [
-        ("ONE", "http://mcdn-one.ard.de/ardone/hls/master.m3u8"),
+        ("ONE", "https://mcdn-one.ard.de/ardone/hls/master.m3u8"),
     ]),
     # ORF III ist laut offizieller ORF-API (is_drm_protected=false) unverschluesselt,
     # anders als ORF1/ORF2/ORF Sport+/ORF Kids (DRM). Funktioniert nur mit AT-IP (Geoblock).
@@ -400,34 +400,34 @@ LIVE_STREAM_GROUPS = [
         ("PHOENIX", "https://zdf-hls-19.akamaized.net/hls/live/2016502/de/high/master.m3u8"),
     ]),
     ("RBB", [
-        ("RBB Berlin", "http://rbb-live.ard-mcdn.de/rbb/berlin/hls/de/master.m3u8"),
-        ("RBB Brandenburg", "http://rbb-live.ard-mcdn.de/rbb/brandenburg/hls/de/master.m3u8"),
+        ("RBB Berlin", "https://rbb-live.ard-mcdn.de/rbb/berlin/hls/de/master.m3u8"),
+        ("RBB Brandenburg", "https://rbb-live.ard-mcdn.de/rbb/brandenburg/hls/de/master.m3u8"),
     ]),
     ("Radio Bremen TV", [
         ("Radio Bremen TV", "https://rbhlslive.akamaized.net/hls/live/2020435/rbfs/master.m3u8"),
     ]),
     ("SR", [
-        ("SR", "http://sr-live.ard-mcdn.de/sr/live/hls/de/master.m3u8"),
+        ("SR", "https://sr-live.ard-mcdn.de/sr/live/hls/de/master.m3u8"),
     ]),
     ("SWR", [
-        ("SWR Baden-Württemberg", "http://mcdn.swr.de/swr/swrbwd/master.m3u8"),
+        ("SWR Baden-Württemberg", "https://mcdn.swr.de/swr/swrbwd/master.m3u8"),
         ("SWR Rheinland-Pfalz", "https://swrrpd-hls.akamaized.net/hls/live/2018676/swrrpd/master.m3u8"),
     ]),
     ("WDR", [
-        ("WDR", "http://wdr-live.ard-mcdn.de/wdr/live/hls/de/master.m3u8"),
+        ("WDR", "https://wdr-live.ard-mcdn.de/wdr/live/hls/de/master.m3u8"),
     ]),
     ("WDR Lokalzeit", [
-        ("WDR Lokalzeit Aachen", "http://wdr-live.ard-mcdn.de/wdr/aachen/hls/de/master.m3u8"),
-        ("WDR Lokalzeit Bielefeld", "http://wdr-live.ard-mcdn.de/wdr/bielefeld/hls/de/master.m3u8"),
-        ("WDR Lokalzeit Bonn", "http://wdr-live.ard-mcdn.de/wdr/bonn/hls/de/master.m3u8"),
-        ("WDR Lokalzeit Dortmund", "http://wdr-live.ard-mcdn.de/wdr/dortmund/hls/de/master.m3u8"),
-        ("WDR Lokalzeit Düsseldorf", "http://wdr-live.ard-mcdn.de/wdr/duesseldorf/hls/de/master.m3u8"),
-        ("WDR Lokalzeit Duisburg", "http://wdr-live.ard-mcdn.de/wdr/duisburg/hls/de/master.m3u8"),
-        ("WDR Lokalzeit Essen", "http://wdr-live.ard-mcdn.de/wdr/essen/hls/de/master.m3u8"),
-        ("WDR Lokalzeit Köln", "http://wdr-live.ard-mcdn.de/wdr/live/hls/de/master.m3u8"),
-        ("WDR Lokalzeit Münsterland", "http://wdr-live.ard-mcdn.de/wdr/muensterland/hls/de/master.m3u8"),
-        ("WDR Lokalzeit Siegen", "http://wdr-live.ard-mcdn.de/wdr/siegen/hls/de/master.m3u8"),
-        ("WDR Lokalzeit Wuppertal", "http://wdr-live.ard-mcdn.de/wdr/wuppertal/hls/de/master.m3u8"),
+        ("WDR Lokalzeit Aachen", "https://wdr-live.ard-mcdn.de/wdr/aachen/hls/de/master.m3u8"),
+        ("WDR Lokalzeit Bielefeld", "https://wdr-live.ard-mcdn.de/wdr/bielefeld/hls/de/master.m3u8"),
+        ("WDR Lokalzeit Bonn", "https://wdr-live.ard-mcdn.de/wdr/bonn/hls/de/master.m3u8"),
+        ("WDR Lokalzeit Dortmund", "https://wdr-live.ard-mcdn.de/wdr/dortmund/hls/de/master.m3u8"),
+        ("WDR Lokalzeit Düsseldorf", "https://wdr-live.ard-mcdn.de/wdr/duesseldorf/hls/de/master.m3u8"),
+        ("WDR Lokalzeit Duisburg", "https://wdr-live.ard-mcdn.de/wdr/duisburg/hls/de/master.m3u8"),
+        ("WDR Lokalzeit Essen", "https://wdr-live.ard-mcdn.de/wdr/essen/hls/de/master.m3u8"),
+        ("WDR Lokalzeit Köln", "https://wdr-live.ard-mcdn.de/wdr/live/hls/de/master.m3u8"),
+        ("WDR Lokalzeit Münsterland", "https://wdr-live.ard-mcdn.de/wdr/muensterland/hls/de/master.m3u8"),
+        ("WDR Lokalzeit Siegen", "https://wdr-live.ard-mcdn.de/wdr/siegen/hls/de/master.m3u8"),
+        ("WDR Lokalzeit Wuppertal", "https://wdr-live.ard-mcdn.de/wdr/wuppertal/hls/de/master.m3u8"),
     ]),
     ("ZDF", [
         ("ZDF", "https://zdf-hls-15.akamaized.net/hls/live/2016498/de/high/master.m3u8"),
@@ -439,7 +439,7 @@ LIVE_STREAM_GROUPS = [
         ("ZDFneo", "https://zdf-hls-16.akamaized.net/hls/live/2016499/de/high/master.m3u8"),
     ]),
     ("tagesschau24", [
-        ("tagesschau24", "http://tagesschau-live.ard-mcdn.de/tagesschau/live/hls/de/master.m3u8"),
+        ("tagesschau24", "https://tagesschau-live.ard-mcdn.de/tagesschau/live/hls/de/master.m3u8"),
     ]),
 ]
 
@@ -2749,9 +2749,82 @@ class FilterDialog:
 filterDialog = FilterDialog()
 
 
-class OeMediathekLivestreamScreen(LcdIconSummaryMixin, _CustomListMixin, Screen):
+class LiveListMixin:
+    """Sorting of the channels by the user, the same for live streams and live events."""
+
+    _GROUPS = ()
+
+    def _update_grab_overlay(self):
+        for i in range(_LIST_ROWS):
+            try:
+                self["list_grab_%d" % i].hide()
+            except Exception:
+                pass
+        if not self._grabbed:
+            return
+        row = self._list_sel - self._list_scroll
+        if 0 <= row < _LIST_ROWS:
+            try:
+                self["list_sel_%d" % row].hide()
+                self["list_grab_%d" % row].show()
+            except Exception:
+                pass
+
+    def key_red(self):
+        if self._streams is not None:
+            return
+        if not self._reorder:
+            self._reorder = True
+            self._grabbed = False
+            if self._custom_order:
+                # Vorhandene eigene Reihenfolge zum Weiterbearbeiten laden,
+                # unabhaengig davon welche Ansicht gerade angezeigt wird -
+                # verhindert versehentliches Ueberschreiben mit der A-Z-Ansicht.
+                self._view_groups = list(self._custom_order)
+                self._list_items = [_b(g[0]) for g in self._view_groups]
+                self._list_focus(0)
+                self._sort_az = False
+            self._reorder_backup = list(self._view_groups)
+        else:
+            self._reorder = False
+            self._grabbed = False
+            changed = self._view_groups != self._reorder_backup
+            self._reorder_backup = None
+            if changed:
+                self._custom_order = list(self._view_groups)
+                self._sort_az = False
+                _save_group_state(self._ORDER_FILE, "user", self._custom_order)
+            else:
+                self._rebuild_view()
+        self._update_legend()
+        self._update_grab_overlay()
+
+    def key_green(self):
+        if self._streams is not None:
+            return
+        if self._reorder:
+            self._view_groups = list(self._reorder_backup)
+            self._grabbed = False
+            self._list_items = [_b(g[0]) for g in self._view_groups]
+            idx = min(self._list_sel, len(self._view_groups) - 1) if self._view_groups else 0
+            self._list_focus(idx)
+            self.refreshSelection()
+        else:
+            self._sort_az = not self._sort_az
+            _save_group_state(
+                self._ORDER_FILE,
+                "az" if self._sort_az else "user",
+                self._custom_order if self._custom_order else self._GROUPS,
+            )
+            self._rebuild_view()
+        self._update_legend()
+        self._update_grab_overlay()
+
+
+class OeMediathekLivestreamScreen(LcdIconSummaryMixin, LiveListMixin, _CustomListMixin, Screen):
 
     _CL_ROWS = _LIST_ROWS
+    _GROUPS = LIVE_STREAM_GROUPS
     _ORDER_FILE = "/etc/enigma2/oemediathek_livestream_order.json"
 
     @staticmethod
@@ -2940,21 +3013,8 @@ class OeMediathekLivestreamScreen(LcdIconSummaryMixin, _CustomListMixin, Screen)
             self["hint_reorder_ok"].setText(_b("OK = Ablegen" if self._grabbed else "OK = Greifen"))
             self["hint_reorder_exit"].setText(_b("EXIT = Abbrechen"))
 
-    def _update_grab_overlay(self):
-        for i in range(_LIST_ROWS):
-            try:
-                self["list_grab_%d" % i].hide()
-            except Exception:
-                pass
-        if not self._grabbed:
-            return
-        row = self._list_sel - self._list_scroll
-        if 0 <= row < _LIST_ROWS:
-            try:
-                self["list_sel_%d" % row].hide()
-                self["list_grab_%d" % row].show()
-            except Exception:
-                pass
+    def refreshSelection(self):
+        self._update_desc()
 
     def key_up(self):
         if self._streams is None and self._reorder and self._grabbed:
@@ -3046,56 +3106,6 @@ class OeMediathekLivestreamScreen(LcdIconSummaryMixin, _CustomListMixin, Screen)
                               autoconfigure_serviceapp=get_serviceapp_autoconfigure(),
                               streams=flat, stream_index=flat_idx, channel=name)
 
-    def key_red(self):
-        if self._streams is not None:
-            return
-        if not self._reorder:
-            self._reorder = True
-            self._grabbed = False
-            if self._custom_order:
-                # Vorhandene eigene Reihenfolge zum Weiterbearbeiten laden,
-                # unabhaengig davon welche Ansicht gerade angezeigt wird -
-                # verhindert versehentliches Ueberschreiben mit der A-Z-Ansicht.
-                self._view_groups = list(self._custom_order)
-                self._list_items = [_b(g[0]) for g in self._view_groups]
-                self._list_focus(0)
-                self._sort_az = False
-            self._reorder_backup = list(self._view_groups)
-        else:
-            self._reorder = False
-            self._grabbed = False
-            changed = self._view_groups != self._reorder_backup
-            self._reorder_backup = None
-            if changed:
-                self._custom_order = list(self._view_groups)
-                self._sort_az = False
-                _save_group_state(self._ORDER_FILE, "user", self._custom_order)
-            else:
-                self._rebuild_view()
-        self._update_legend()
-        self._update_grab_overlay()
-
-    def key_green(self):
-        if self._streams is not None:
-            return
-        if self._reorder:
-            self._view_groups = list(self._reorder_backup)
-            self._grabbed = False
-            self._list_items = [_b(g[0]) for g in self._view_groups]
-            idx = min(self._list_sel, len(self._view_groups) - 1) if self._view_groups else 0
-            self._list_focus(idx)
-            self._update_desc()
-        else:
-            self._sort_az = not self._sort_az
-            _save_group_state(
-                self._ORDER_FILE,
-                "az" if self._sort_az else "user",
-                self._custom_order if self._custom_order else LIVE_STREAM_GROUPS,
-            )
-            self._rebuild_view()
-        self._update_legend()
-        self._update_grab_overlay()
-
     def key_cancel(self):
         if self._streams is None and self._reorder:
             self._view_groups = list(self._reorder_backup)
@@ -3118,9 +3128,10 @@ class OeMediathekLivestreamScreen(LcdIconSummaryMixin, _CustomListMixin, Screen)
             pass
 
 
-class OeMediathekLiveScreen(LcdIconSummaryMixin, _CustomListMixin, Screen):
+class OeMediathekLiveScreen(LcdIconSummaryMixin, LiveListMixin, _CustomListMixin, Screen):
 
     _CL_ROWS = _LIST_ROWS
+    _GROUPS = LIVE_EVENT_GROUPS
     _ORDER_FILE = "/etc/enigma2/oemediathek_live_event_order.json"
 
     @staticmethod
@@ -3366,22 +3377,6 @@ class OeMediathekLiveScreen(LcdIconSummaryMixin, _CustomListMixin, Screen):
             self["hint_reorder_ok"].setText(_b("OK = Ablegen" if self._grabbed else "OK = Greifen"))
             self["hint_reorder_exit"].setText(_b("EXIT = Abbrechen"))
 
-    def _update_grab_overlay(self):
-        for i in range(_LIST_ROWS):
-            try:
-                self["list_grab_%d" % i].hide()
-            except Exception:
-                pass
-        if not self._grabbed:
-            return
-        row = self._list_sel - self._list_scroll
-        if 0 <= row < _LIST_ROWS:
-            try:
-                self["list_sel_%d" % row].hide()
-                self["list_grab_%d" % row].show()
-            except Exception:
-                pass
-
     def _move_grabbed(self, direction):
         old = self._list_sel
         new = old + direction
@@ -3436,6 +3431,9 @@ class OeMediathekLiveScreen(LcdIconSummaryMixin, _CustomListMixin, Screen):
                 name + "\n\n" + status_line + "\n\n" + url
             ))
         self._update_dots()
+
+    def refreshSelection(self):
+        self._on_selection_changed()
 
     def key_up(self):
         if self._streams is None and self._reorder and self._grabbed:
@@ -3494,56 +3492,6 @@ class OeMediathekLiveScreen(LcdIconSummaryMixin, _CustomListMixin, Screen):
             play_stream_async(self.session, url, name, is_live=True,
                               autoconfigure_serviceapp=get_serviceapp_autoconfigure(),
                               streams=flat, stream_index=flat_idx, channel=name)
-
-    def key_red(self):
-        if self._streams is not None:
-            return
-        if not self._reorder:
-            self._reorder = True
-            self._grabbed = False
-            if self._custom_order:
-                # Vorhandene eigene Reihenfolge zum Weiterbearbeiten laden,
-                # unabhaengig davon welche Ansicht gerade angezeigt wird -
-                # verhindert versehentliches Ueberschreiben mit der A-Z-Ansicht.
-                self._view_groups = list(self._custom_order)
-                self._list_items = [_b(g[0]) for g in self._view_groups]
-                self._list_focus(0)
-                self._sort_az = False
-            self._reorder_backup = list(self._view_groups)
-        else:
-            self._reorder = False
-            self._grabbed = False
-            changed = self._view_groups != self._reorder_backup
-            self._reorder_backup = None
-            if changed:
-                self._custom_order = list(self._view_groups)
-                self._sort_az = False
-                _save_group_state(self._ORDER_FILE, "user", self._custom_order)
-            else:
-                self._rebuild_view()
-        self._update_legend()
-        self._update_grab_overlay()
-
-    def key_green(self):
-        if self._streams is not None:
-            return
-        if self._reorder:
-            self._view_groups = list(self._reorder_backup)
-            self._grabbed = False
-            self._list_items = [_b(g[0]) for g in self._view_groups]
-            idx = min(self._list_sel, len(self._view_groups) - 1) if self._view_groups else 0
-            self._list_focus(idx)
-            self._on_selection_changed()
-        else:
-            self._sort_az = not self._sort_az
-            _save_group_state(
-                self._ORDER_FILE,
-                "az" if self._sort_az else "user",
-                self._custom_order if self._custom_order else LIVE_EVENT_GROUPS,
-            )
-            self._rebuild_view()
-        self._update_legend()
-        self._update_grab_overlay()
 
     def key_cancel(self):
         if self._streams is None and self._reorder:

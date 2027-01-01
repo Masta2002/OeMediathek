@@ -126,7 +126,7 @@ def toggleOption(name):
 
 def getParallelDownloads():
 	value = load_settings().get("parallel_downloads")
-	return value if value in (1, 2, 3) else 1
+	return next((x for x in (1, 2, 3) if x == value), 1)
 
 
 def setParallelDownloads(value):
