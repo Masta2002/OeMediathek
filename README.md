@@ -17,7 +17,7 @@ Access to the media libraries of the German, Austrian and Swiss public broadcast
 **Key features**
 - **Channels:** own view for ARD, ZDF, Arte, 3sat, NDR, WDR, BR, MDR, HR, SWR, rbb, SR, ZDFinfo, ZDFneo, KiKA, Phoenix, Radio Bremen, funk, ARD alpha, ONE, tagesschau24, DW, ORF and SRF
 - **Categories:** movies, series and documentaries of all channels
-- **Filter:** audio description, sign language and language of the programs (MENU in the lists)
+- **Filter:** audio description, sign language, trailers and language of the programs (MENU in the lists)
 - **Search:** finds programs of all channels, also the running or a coming program from the EPG
 - **Live:** live streams and live events, switch with CH+/-
 - **ZDF UHD:** programs in UHD and HDR
@@ -25,7 +25,7 @@ Access to the media libraries of the German, Austrian and Swiss public broadcast
 - **Lists:** picture of the selected program, optional MiniTV
 - **Last played:** the last 100 programs
 - **Resume:** optional, continues a program at the last position
-- **Download:** queue in the background, optional with subtitles, picture, `.meta` and `.txt`
+- **Download:** queue in the background, up to three at the same time, optional with subtitles, picture, `.meta` and `.txt`
 - **LCD4linux:** the picture of the selected or running program is available as `/tmp/cover/bild.jpg`, the channel logo for live streams
 
 Package: `enigma2-plugin-extensions-oemediathek`

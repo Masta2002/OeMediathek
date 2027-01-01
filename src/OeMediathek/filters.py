@@ -19,6 +19,9 @@ class ProgramFilter:
 	CHANNELS = {"ARTE.FR": "fr", "ARTE.EN": "en", "ARTE.ES": "es", "ARTE.PL": "pl", "ARTE.IT": "it"}
 	NAMES = {"en": "englisch|english", "fr": "französisch|fran[cç]ais|french", "es": "spanisch|español|spanish", "it": "italienisch|italiano|italian", "pl": "polnisch|polski|polish"}
 	TAGS = {language: reCompile(rf"[(\[]\s*(?:(?:OV|OmU)[ ,/-]*)?(?:in |auf )?(?:{names})\s*(?:[ ,/-]*(?:OV|OmU))?\s*[)\]]", IGNORECASE) for language, names in NAMES.items()}
+	# Only short ones: there are also programmes about trailers, and a series called "Trailer.AT".
+	TRAILER = reCompile(r"\b(?:vorschau)?(?:trailer|teaser)\b(?! park)|^vorschau(?::| folge\b| [\"„])", IGNORECASE)
+	TRAILER_SECONDS = 360
 	WORD = reCompile(r"[^\W\d_]+")
 	COMMON_WORDS = {
 		"de": set("der die das und ist nicht ein eine mit von für auf den dem zu sich auch wie im wird hat sind als aus bei nach über zum zur dass werden wurde".split()),
@@ -29,8 +32,9 @@ class ProgramFilter:
 		"pl": set("nie jest się na że jak ale po przez oraz tego który które jego".split())
 	}
 
-	def __init__(self, versions="hide", language="all"):
+	def __init__(self, versions="hide", language="all", trailers="all"):
 		self.versions = versions
+		self.trailers = trailers
 		self.language = language
 		self.foreign = language not in ("all", "de")
 
@@ -42,6 +46,9 @@ class ProgramFilter:
 
 	def isSpecialVersion(self, title):
 		return bool(self.NOTE.search(title))
+
+	def isTrailer(self, title, topic, seconds):
+		return seconds <= self.TRAILER_SECONDS and bool(self.TRAILER.search(title) or topic.lower() in ("trailer", "teaser"))
 
 	def getLanguage(self, title, topic, description, channel):
 		"""-> de, en, fr, es, it, pl or "original" (another language, but not known which one)"""
@@ -57,7 +64,7 @@ class ProgramFilter:
 				language = "original" if self.ORIGINAL.search(head) else "de"
 		return language
 
-	def isVisible(self, title, topic, description, channel):
+	def isVisible(self, title, topic, description, channel, seconds=0):
 		if self.versions == "hide":
 			visible = not self.isSpecialVersion(title)
 		elif self.versions in self.WORDS:
@@ -65,6 +72,8 @@ class ProgramFilter:
 			visible = bool(pattern.search(f"{title} {topic}"))
 		else:
 			visible = True
+		if visible and self.trailers == "hide":
+			visible = not self.isTrailer(title, topic, seconds)
 		if visible and self.language != "all":
 			language = self.getLanguage(title, topic, description, channel)
 			visible = language != "de" if self.language == "foreign" else language == self.language
@@ -81,6 +90,10 @@ class FilterHelper:
 			("Nur Hörfassungen", "audio"),
 			("Nur Gebärdensprache", "sign")
 		)),
+		"trailers": ("Trailer", (
+			("Ohne Trailer", "hide"),
+			("Mit Trailern", "all")
+		)),
 		"language": ("Sprache", (
 			("Alle Sprachen", "all"),
 			("Deutsch", "de"),
@@ -92,7 +105,7 @@ class FilterHelper:
 			("Polnisch", "pl")
 		))
 	}
-	SETTINGS = {"versions": "filter_versions", "language": "filter_language"}
+	SETTINGS = {"versions": "filter_versions", "trailers": "filter_trailers", "language": "filter_language"}
 
 	def getValue(self, name):
 		choices = self.CHOICES[name][1]
@@ -108,8 +121,9 @@ class FilterHelper:
 		value = self.getValue(name)
 		return next(x[0] for x in self.CHOICES[name][1] if x[1] == value)
 
-	def getFilter(self):
-		return ProgramFilter(self.getValue("versions"), self.getValue("language"))
+	def getFilter(self, searchTerm=""):
+		trailers = "all" if ProgramFilter.TRAILER.search(searchTerm or "") else self.getValue("trailers")  # Who searches for trailers wants to see them.
+		return ProgramFilter(self.getValue("versions"), self.getValue("language"), trailers)
 
 	def isActive(self):
 		return bool(self.getActiveText())

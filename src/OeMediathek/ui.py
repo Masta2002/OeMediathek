@@ -4,9 +4,9 @@
 from functools import partial
 from io import open as ioOpen
 from os import listdir, makedirs, remove
-from os.path import dirname, exists, isdir, join
+from os.path import dirname, exists, isdir, join, splitext
 from re import search, sub
-from threading import Thread, Timer
+from threading import RLock, Thread, Timer
 from time import localtime, strftime, time
 from urllib.error import HTTPError
 from urllib.parse import urlparse as _urlparse
@@ -25,7 +25,7 @@ from Screens.VirtualKeyBoard import VirtualKeyBoard
 from .cover import coverHelper
 from .display import LcdIconSummaryMixin, ListPictureMixin, displayHelper, layoutHelper
 from .download_manager import OeMediathekDownloadManagerScreen
-from .downloader import Downloader, convert_mp4_to_ts, getOption, get_auto_convert, get_content_length, get_debug_logging, get_download_extra_info_label, get_download_quality, get_download_quality_label, get_download_subfolder, get_force_exteplayer, get_live_tv_background, get_save_dir, get_serviceapp_autoconfigure, get_stream_quality, get_stream_quality_label, get_tile_wrap_lr, set_auto_convert, set_debug_logging, set_download_extra_info, set_download_quality, set_download_subfolder, set_force_exteplayer, set_live_tv_background, set_save_dir, set_serviceapp_autoconfigure, set_stream_quality, set_tile_wrap_lr, subtitleHelper, toggleOption
+from .downloader import Downloader, convert_mp4_to_ts, getOption, getParallelDownloads, get_auto_convert, get_content_length, get_debug_logging, get_download_extra_info_label, get_download_quality, get_download_quality_label, get_download_subfolder, get_force_exteplayer, get_live_tv_background, get_save_dir, get_serviceapp_autoconfigure, get_stream_quality, get_stream_quality_label, get_tile_wrap_lr, setParallelDownloads, set_auto_convert, set_debug_logging, set_download_extra_info, set_download_quality, set_download_subfolder, set_force_exteplayer, set_live_tv_background, set_save_dir, set_serviceapp_autoconfigure, set_stream_quality, set_tile_wrap_lr, subtitleHelper, toggleOption
 from .filters import filterHelper
 from .mediathek import _mvw_query, add_episode_favorite, add_favorite, categoryHelper, channelHelper, get_3sat_highlights, get_all_highlights, get_ard_alpha_highlights, get_ard_highlights, get_arte_highlights, get_br_highlights, get_dw_highlights, get_episode_favorites, get_favorites, get_funk_highlights, get_hr_highlights, get_kika_highlights, get_mdr_highlights, get_ndr_highlights, get_one_highlights, get_orf_highlights, get_phoenix_highlights, get_radio_bremen_highlights, get_rbb_highlights, get_sr_highlights, get_srf_highlights, get_swr_highlights, get_tagesschau24_highlights, get_topics, get_wdr_highlights, get_zdf_highlights, get_zdf_uhd_no_hdr_topics, get_zdf_uhd_shows, get_zdf_uhd_static_episodes, get_zdf_uhd_static_topics, get_zdf_uhd_topic_episodes, get_zdf_uhd_topic_quality, get_zdfinfo_highlights, get_zdfneo_highlights, historyHelper, is_episode_favorite, is_favorite, is_watched, load_search_history, refresh_uhd_static, remove_episode_favorite, remove_favorite, reorder_favorites, resolve_uhd_url, resolve_uhd_url_via_document_api, save_search_history, toggle_watched, uhdHelper, uhd_url_candidates
 from .player import _self_heal_all_serviceapp_backups, black_background_ref, play_stream_async
@@ -80,8 +80,7 @@ except Exception:
     PLUGIN_VERSION = "?"
 
 
-# Download-Queue: aktiver Downloader, wartende Items, ausstehende Benachrichtigung
-_active_downloader = None
+# Download-Queue: wartende Items, ausstehende Benachrichtigung. Laufende: downloadHelper.active
 _download_queue = []    # Liste von {"title": ..., "url": ..., "topic": ..., "description": ..., "duration": ...}
 _bg_download_result = None  # None | "ok" | "cancelled" | "err:<meldung>"
 _user_cancelled_all = False  # True wenn "Alle abbrechen" gedrückt wurde
@@ -772,8 +771,28 @@ class DownloadHelper:
 	MAX_QUEUE_RETRIES = 3
 
 	def __init__(self):
+		self.active = []  # Downloader objects, the oldest first
+		self.lock = RLock()  # The downloads report from their own threads.
 		self.failedDownloads = []
 		self.succeededDownloads = 0
+
+	def release(self, download):
+		"""-> False if it was already released"""
+		found = download in self.active
+		if found:
+			self.active.remove(download)
+		return found
+
+	def findActive(self, url):
+		return next((x for x in self.active if x._oem_queue_item["url"] == url and not x._converting), None)
+
+	def getCancelChoices(self):
+		"""What can be cancelled on its own: the running downloads and those waiting for a new try."""
+		with self.lock:
+			choices = [(x.title, x) for x in self.active]
+			if _oem_retry_state.get("waiting"):
+				choices += [(f"{_u(x['title'])} (wartet)", x) for x in _download_queue if x.get("_oem_retry_count")]
+		return choices
 
 	def resetResults(self):
 		self.failedDownloads = []
@@ -788,13 +807,12 @@ class DownloadHelper:
 		_oem_retry_state["failed_count"] = len(self.failedDownloads)
 		_oem_retry_state["message"] = f"Download fehlgeschlagen: {reason}"
 
-	def convertError(self, error):
-		active = _active_downloader
-		if active is not None:
-			active._converting = False
-		self.recordFailure(getattr(active, "title", ""), "TS-Konvertierung fehlgeschlagen")
+	def convertError(self, download, error):
 		_log(f"TS-Konvertierung fehlgeschlagen: {_u(error)}")
-		_queue_next()
+		with self.lock:
+			if self.release(download):
+				self.recordFailure(download.title, "TS-Konvertierung fehlgeschlagen")
+				_queue_next()
 
 	def classifyError(self, text):
 		text = _u(text)
@@ -1314,25 +1332,22 @@ class OeMediathekInfoScreen(LcdIconSummaryMixin, Screen):
 # Download-Queue
 # ------------------------------------------------------------------
 
-def _bg_download_done(fp):
+def _bg_download_done(download, fp):
 	"""on_done-Callback für Hintergrund-Downloads: konvertiert ggf. zu TS, dann Queue weiter."""
 	fp = _u(fp)
-	if _active_downloader is not None:
-		coverHelper.saveForDownload(fp, _active_downloader._oem_queue_item.get("website"))
+	coverHelper.saveForDownload(fp, download._oem_queue_item.get("website"))
 	if get_auto_convert() and fp and fp.lower().endswith(".mp4"):
-		if _active_downloader is not None:
-			_active_downloader._converting = True
-		convert_mp4_to_ts(fp, on_done=lambda ts: _bg_convert_done(), on_error=downloadHelper.convertError)
+		download._converting = True
+		convert_mp4_to_ts(fp, on_done=lambda ts: _bg_convert_done(download), on_error=partial(downloadHelper.convertError, download))
 	else:
-		downloadHelper.succeededDownloads += 1
-		_queue_next()
+		_bg_convert_done(download)
 
 
-def _bg_convert_done():
-	if _active_downloader is not None:
-		_active_downloader._converting = False
-	downloadHelper.succeededDownloads += 1
-	_queue_next()
+def _bg_convert_done(download):
+	with downloadHelper.lock:
+		if downloadHelper.release(download):
+			downloadHelper.succeededDownloads += 1
+			_queue_next()
 
 
 # Retry-Status fuer automatische Wiederholungsversuche nach einem
@@ -1347,40 +1362,44 @@ def _oem_download_status():
 
 def _oem_retry_now():
     """Startet einen wartenden automatischen Retry sofort und genau einmal."""
-    if not _oem_retry_state.get("waiting"):
-        return
-    _oem_retry_state["token"] += 1
-    _oem_retry_state["waiting"] = False
-    _oem_retry_state["until"] = 0
-    _oem_retry_state["message"] = "Erneuter Versuch wird gestartet ..."
-    _queue_next()
-
-
-def _cancel_current_download():
-    if _oem_retry_state.get("waiting"):
+    with downloadHelper.lock:
+        if not _oem_retry_state.get("waiting"):
+            return
         _oem_retry_state["token"] += 1
         _oem_retry_state["waiting"] = False
         _oem_retry_state["until"] = 0
-        _oem_retry_state["message"] = "Retry vom Benutzer abgebrochen."
-        if _download_queue:
-            _download_queue.pop(0)
+        _oem_retry_state["message"] = "Erneuter Versuch wird gestartet ..."
         _queue_next()
-        return
-    if _active_downloader:
-        _active_downloader.cancel()
+
+
+def _cancel_current_download(download):
+	"""download: one of downloadHelper.getCancelChoices()"""
+	global _download_queue
+	with downloadHelper.lock:
+		if download in downloadHelper.active:
+			download.cancel()
+		elif any(x is download for x in _download_queue):
+			_download_queue = [x for x in _download_queue if x is not download]
+			if _oem_retry_state.get("waiting") and not any(x.get("_oem_retry_count") for x in _download_queue):
+				_oem_retry_state["token"] += 1
+				_oem_retry_state["waiting"] = False
+				_oem_retry_state["until"] = 0
+				_oem_retry_state["message"] = "Retry vom Benutzer abgebrochen."
+				_queue_next()
 
 
 def _cancel_all_downloads():
 	global _download_queue, _user_cancelled_all
-	downloadHelper.resetResults()
-	_oem_retry_state["token"] += 1
-	_oem_retry_state["waiting"] = False
-	_oem_retry_state["until"] = 0
-	_oem_retry_state["message"] = "Downloads vom Benutzer abgebrochen."
-	_download_queue = []
-	if _active_downloader:
-		_user_cancelled_all = True
-		_active_downloader.cancel()
+	with downloadHelper.lock:
+		downloadHelper.resetResults()
+		_oem_retry_state["token"] += 1
+		_oem_retry_state["waiting"] = False
+		_oem_retry_state["until"] = 0
+		_oem_retry_state["message"] = "Downloads vom Benutzer abgebrochen."
+		_download_queue = []
+		_user_cancelled_all = bool(downloadHelper.active)
+		for download in downloadHelper.active:
+			download.cancel()
 
 
 def _cancel_queued_download(url):
@@ -1388,18 +1407,22 @@ def _cancel_queued_download(url):
     Warteschlange (per URL). Gibt True zurueck, wenn ein Eintrag entfernt
     wurde."""
     global _download_queue
-    before = len(_download_queue)
-    _download_queue = [e for e in _download_queue if e.get("url") != url]
-    return len(_download_queue) != before
+    with downloadHelper.lock:
+        before = len(_download_queue)
+        _download_queue = [e for e in _download_queue if e.get("url") != url]
+        return len(_download_queue) != before
 
 
 def _queue_next():
-	"""Startet den nächsten Download aus der Queue, oder meldet alle fertig."""
-	global _active_downloader, _download_queue, _bg_download_result, _user_cancelled_all
-	if _oem_retry_state.get("waiting"):
-		return
-	if not _download_queue:
-		_active_downloader = None
+	"""Startet Downloads aus der Queue, solange Plätze frei sind, oder meldet alle fertig."""
+	global _bg_download_result, _user_cancelled_all
+	with downloadHelper.lock:
+		if _oem_retry_state.get("waiting"):
+			return
+		while _download_queue and len(downloadHelper.active) < getParallelDownloads():
+			_start_download(_download_queue.pop(0))
+		if downloadHelper.active or _download_queue:
+			return
 		_oem_retry_state["message"] = ""
 		_oem_retry_state["attempt"] = 0
 		if _user_cancelled_all:
@@ -1420,8 +1443,10 @@ def _queue_next():
 		else:
 			_bg_download_result = "ok"
 			_notify_downloads_done()
-		return
-	item = _download_queue.pop(0)
+
+
+def _start_download(item):
+	dl = None
 	try:
 		dl = Downloader(
 			item["url"],
@@ -1431,12 +1456,14 @@ def _queue_next():
 			duration=item.get("duration"),
 			target_dir=item.get("target_dir"),
 			subtitleUrl=item.get("subtitle_url"),
-			on_done=_bg_download_done,
-			on_error=lambda msg: _queue_error(msg),
+			usedNames=[splitext(x.filepath)[0] for x in downloadHelper.active],
 		)
+		dl.on_done = partial(_bg_download_done, dl)
+		dl.on_error = partial(_queue_error, dl)
 		dl.on_progress = lambda *a: None
 		dl._oem_queue_item = item
-		_active_downloader = dl
+		dl._converting = False
+		downloadHelper.active.append(dl)
 		dl.start()
 		# Statusmeldung eines vorherigen Fehlers/Abbruchs nicht stehen lassen,
 		# sobald ein neuer Download tatsaechlich anlaeuft - sonst zeigt der
@@ -1445,24 +1472,22 @@ def _queue_next():
 		_oem_retry_state["message"] = ""
 		_oem_retry_state["attempt"] = 0
 	except Exception as error:
-		_log("_queue_next Fehler: " + _fmt_exc())
+		_log("_start_download Fehler: " + _fmt_exc())
+		downloadHelper.release(dl)
 		downloadHelper.recordFailure(item.get("title", ""), downloadHelper.classifyError(error)[1])
-		_queue_next()
 
 
-def _queue_error(msg):
+def _queue_error(download, msg):
 	"""Retry temporary errors at most three times, then continue with the queue."""
-	global _active_downloader
-	text = _u(msg)
-	active = _active_downloader
-	item = getattr(active, "_oem_queue_item", None) if active else None
-	title = _u(item.get("title")) if isinstance(item, dict) else _u(getattr(active, "title", ""))
-	_active_downloader = None
-	cancelled = _user_cancelled_all or bool(getattr(active, "_cancelled", False))
-	if not cancelled:
-		permanent, reason = downloadHelper.classifyError(text)
-		if isinstance(item, dict):
-			item = dict(item)
+	with downloadHelper.lock:
+		if not downloadHelper.release(download):
+			return
+		title = _u(download.title)
+		if _user_cancelled_all or download._cancelled:
+			_oem_retry_state["message"] = f"Download abgebrochen: {title}" if title else "Download abgebrochen."
+		else:
+			permanent, reason = downloadHelper.classifyError(_u(msg))
+			item = dict(download._oem_queue_item)
 			retry = int(item.get("_oem_retry_count", 0)) + 1
 			if not permanent and retry <= downloadHelper.MAX_QUEUE_RETRIES:
 				item["_oem_retry_count"] = retry
@@ -1474,22 +1499,19 @@ def _queue_error(msg):
 				_oem_retry_state["message"] = f"Download fehlgeschlagen, neuer Versuch in {delay} Sekunden."
 
 				def retryLater():
-					if _oem_retry_state.get("waiting") and _oem_retry_state.get("token") == token:
-						_oem_retry_state["waiting"] = False
-						_oem_retry_state["until"] = 0
-						_oem_retry_state["message"] = "Automatischer Retry wird gestartet ..."
-						_queue_next()
+					with downloadHelper.lock:
+						if _oem_retry_state.get("waiting") and _oem_retry_state.get("token") == token:
+							_oem_retry_state["waiting"] = False
+							_oem_retry_state["until"] = 0
+							_oem_retry_state["message"] = "Automatischer Retry wird gestartet ..."
+							_queue_next()
 
 				timer = Timer(delay, retryLater)
 				timer.daemon = True
 				timer.start()
 				return
-		downloadHelper.recordFailure(title, reason)
-	else:
-		_oem_retry_state["message"] = f"Download abgebrochen: {title}" if title else "Download abgebrochen."
-	_oem_retry_state["waiting"] = False
-	_oem_retry_state["until"] = 0
-	_queue_next()
+			downloadHelper.recordFailure(title, reason)
+		_queue_next()
 
 
 def _oem_queue_size_probe(item):
@@ -1514,11 +1536,7 @@ def _oem_queue_size_probe(item):
 def _enqueue_download(title, url, topic, description, duration, target_dir=None, subtitleUrl=None, website=""):
 	"""Reiht einen Download ein und startet ihn sofort, falls gerade nichts
 	laeuft. Gibt "queued", "started" oder "duplicate" zurueck."""
-	global _active_downloader, _download_queue
-	if _is_download_pending(url):
-		return "duplicate"
-	if _active_downloader is None and not _download_queue and not _oem_retry_state.get("waiting"):
-		downloadHelper.resetResults()
+	global _user_cancelled_all
 	entry = {
 		"title": title,
 		"url": url,
@@ -1531,15 +1549,16 @@ def _enqueue_download(title, url, topic, description, duration, target_dir=None,
 		"_oem_size": 0,
 		"_oem_size_ready": False,
 	}
-	_oem_queue_size_probe(entry)
-	active_thread = _active_downloader._thread if _active_downloader else None
-	if active_thread is not None and active_thread.is_alive():
+	with downloadHelper.lock:
+		if _is_download_pending(url):
+			return "duplicate"
+		if not downloadHelper.active and not _download_queue and not _oem_retry_state.get("waiting"):
+			downloadHelper.resetResults()
+		_user_cancelled_all = False
+		_oem_queue_size_probe(entry)
 		_download_queue.append(entry)
-		return "queued"
-	_active_downloader = None
-	_download_queue.append(entry)
-	_queue_next()
-	return "started"
+		_queue_next()
+		return "queued" if any(x is entry for x in _download_queue) else "started"
 
 
 def _is_download_pending(url):
@@ -1547,10 +1566,8 @@ def _is_download_pending(url):
     Warteschlange steht (fuer das Download-Icon in der Episodenliste)."""
     if not url:
         return False
-    if _active_downloader is not None:
-        t = _active_downloader._thread
-        if t is not None and t.is_alive() and _active_downloader.url == url:
-            return True
+    if downloadHelper.findActive(url):
+        return True
     for entry in _download_queue:
         if entry.get("url") == url:
             return True
@@ -1841,11 +1858,8 @@ class OeMediathekMainScreen(LcdIconSummaryMixin, Screen):
         self._update_legend()
 
     def _update_download_hint(self):
-        t = _active_downloader and _active_downloader._thread
-        converting = _active_downloader and getattr(_active_downloader, "_converting", False)
-        active = (t and t.is_alive()) or converting
-        if active or _download_queue:
-            n = len(_download_queue) + (1 if active else 0)
+        n = len(_download_queue) + len(downloadHelper.active)
+        if n:
             self["hint_yellow"].setText(_b("Downloads (%d)" % n))
             if not getattr(self, "_dl_poll_timer", None):
                 self._dl_poll_timer = eTimer()
@@ -1861,16 +1875,16 @@ class OeMediathekMainScreen(LcdIconSummaryMixin, Screen):
                 self._dl_poll_timer = None
 
     def open_download_manager(self):
-        t = _active_downloader and _active_downloader._thread
-        converting = _active_downloader and getattr(_active_downloader, "_converting", False)
-        if not ((t and t.is_alive()) or _download_queue or converting):
+        if not (downloadHelper.active or _download_queue):
             return
         self.session.open(
             OeMediathekDownloadManagerScreen,
-            lambda: _active_downloader,
+            lambda: list(downloadHelper.active),
             lambda: _download_queue,
             _cancel_all_downloads,
             _cancel_current_download,
+            downloadHelper.getCancelChoices,
+            OeMediathekPickerScreen,
             _oem_download_status,
             _oem_retry_now,
         )
@@ -4821,8 +4835,7 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 		self._sync_dl_poll()
 
 	def _sync_dl_poll(self):
-		pending = self.mode == MODE_EPISODES and bool(
-			_download_queue or (_active_downloader and _active_downloader._thread and _active_downloader._thread.is_alive()))
+		pending = self.mode == MODE_EPISODES and bool(_download_queue or downloadHelper.active)
 		if pending:
 			if not getattr(self, "_dl_poll_timer", None):
 				self._dl_poll_timer = eTimer()
@@ -4967,10 +4980,9 @@ class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 	def _cancel_pending_download(self, url):
 		"""Bricht einen bereits laufenden oder wartenden Download ab (per
 		URL) - Gegenstueck zum Enqueue in on_download()."""
-		active_thread = _active_downloader._thread if _active_downloader else None
-		was_active = (_active_downloader is not None and _active_downloader.url == url and active_thread is not None and active_thread.is_alive())
+		was_active = downloadHelper.findActive(url)
 		if was_active:
-			_cancel_current_download()
+			_cancel_current_download(was_active)
 			self._show_toast("Download wird abgebrochen", added=False)
 		elif _cancel_queued_download(url):
 			self._show_toast("Aus Warteschlange entfernt", added=False)
@@ -6583,6 +6595,7 @@ class OeMediathekSettingsScreen(LcdIconSummaryMixin, Screen):
 		("Download-Ordner", 0, None, "Speicherort für heruntergeladene Sendungen auf der Box auswählen."),
 		("Unterordner pro Sendung:", 11, get_download_subfolder, "Einzel-Downloads in einem Unterordner mit dem Sendungsnamen speichern (Sammel-Downloads immer)."),
 		("Download-Qualität:", 6, get_download_quality_label, "Feste Auflösung für Downloads, mit Fallback falls nicht verfügbar."),
+		("Gleichzeitige Downloads:", 20, lambda: str(getParallelDownloads()), "Anzahl der Downloads, die zur gleichen Zeit laufen. Weitere warten in der Warteschlange."),
 		("MP4 -> TS Konvertierung:", 1, get_auto_convert, "Heruntergeladene MP4-Dateien nach dem Download automatisch in TS umwandeln."),
 		("Untertitel bei Downloads:", 13, subtitleHelper.getModeLabel, "Eingebettet (nur MP4) oder als separate .srt-Datei speichern, falls die Mediathek Untertitel mitliefert."),
 		("Zusatzinfos bei Downloads:", 9, get_download_extra_info_label, ".meta füllt die Enigma2-Filmliste, .txt lesen auch andere Mediaplayer."),
@@ -6591,7 +6604,7 @@ class OeMediathekSettingsScreen(LcdIconSummaryMixin, Screen):
 		("Abspielposition merken:", 18, partial(getOption, "resume"), "Beim nächsten Start einer Sendung dort weitermachen, wo sie beendet wurde."),
 		("exteplayer3 für VOD-Streams:", 8, get_force_exteplayer, "Mediathek-Episoden über exteplayer3 statt den internen Player abspielen."),
 		("ServiceApp für Live-Streams konfigurieren:", 4, get_serviceapp_autoconfigure, "ServiceApp automatisch für synchrone Live-Stream-Wiedergabe einrichten."),
-		("Filter für Fassungen und Sprache:", 19, filterHelper.isActive, "Hörfassungen, Gebärdensprache, Sprache. In den Listen auch mit MENU, gilt nicht für Favoriten und ZDF UHD."),
+		("Filter für Fassungen, Trailer und Sprache:", 19, filterHelper.isActive, "Hörfassungen, Gebärdensprache, Trailer, Sprache. In den Listen auch mit MENU, gilt nicht für Favoriten und ZDF UHD."),
 		("Live TV im Hintergrund:", 10, get_live_tv_background, "Bei AUS wird der laufende Sender beim Öffnen angehalten und beim Verlassen wiederhergestellt."),
 		("Seite wechseln mit Links/Rechts:", 3, get_tile_wrap_lr, "Mit Links/Rechts im Hauptmenü zwischen den Seiten blättern."),
 		("Icon auf Frontdisplay:", 12, displayHelper.getModeLabel, "Aus, Immer (auch bei Wiedergabe) oder Nur im Plugin-Menü (nicht bei Wiedergabe)."),
@@ -6606,9 +6619,9 @@ class OeMediathekSettingsScreen(LcdIconSummaryMixin, Screen):
 
 	# Layout-Konstanten je Auflösung: (x, y_first_row, row_h, font_title, font_row, font_hint, w, h, status_w)
 	if IS_FHD:
-		_L = (40, 90, 41, 42, 30, 26, 840, 516, 140)
+		_L = (40, 90, 39, 42, 30, 26, 840, 516, 140)
 	else:
-		_L = (27, 60, 27, 28, 20, 17, 560, 344, 93)
+		_L = (27, 60, 26, 28, 20, 17, 560, 344, 93)
 
 	@classmethod
 	def _make_skin(cls):
@@ -6742,6 +6755,8 @@ class OeMediathekSettingsScreen(LcdIconSummaryMixin, Screen):
 			self.selectSubtitleMode()
 		elif action_id == 14:
 			self.toggleCover()
+		elif action_id == 20:
+			self.selectParallelDownloads()
 		elif action_id == 19:
 			filterDialog.open(self.session, self._refresh)
 		elif action_id in self.OPTIONS:
@@ -6775,6 +6790,17 @@ class OeMediathekSettingsScreen(LcdIconSummaryMixin, Screen):
 	def _toggle_convert(self):
 		set_auto_convert(not get_auto_convert())
 		self._refresh()
+
+	def selectParallelDownloads(self):
+		def chosen(value):
+			if value:
+				setParallelDownloads(value)
+				self._refresh()
+				if _download_queue:
+					_queue_next()
+
+		choices = [("1 (nacheinander)", 1), ("2", 2), ("3", 3)]
+		self.session.openWithCallback(chosen, OeMediathekPickerScreen, title="Gleichzeitige Downloads:", choices=choices)
 
 	def _select_download_quality(self):
 		choices = [

@@ -293,10 +293,10 @@ def _mvw_query(channel=None, size=100, offset=0, search_term=None, min_duration=
 	sort_by: "timestamp" | "duration" | "topic" (alle API-seitig)
 	topic_filter: schraenkt Suche auf exaktes topic ein (zusaetzliche Query-Bedingung)
 	category: siehe CategoryHelper
-	programFilter: Fassungen und Sprache, Standard ist die Auswahl des Nutzers
+	programFilter: Fassungen, Trailer und Sprache, Standard ist die Auswahl des Nutzers
 	"""
 	if programFilter is None:
-		programFilter = filterHelper.getFilter()
+		programFilter = filterHelper.getFilter(search_term)
 	url = "https://mediathekviewweb.de/api/query"
 
 	queries = []
@@ -420,14 +420,15 @@ def _mvw_query(channel=None, size=100, offset=0, search_term=None, min_duration=
 		if not title or (not url_hd and not url_sd):
 			continue
 
-		# Standard: Audiodeskriptions- und Gebaerdensprach-Fassungen ausblenden
-		if not programFilter.isVisible(title, topic, desc, ch) or (category and not categoryHelper.belongs(category, title)):
-			continue
-
 		try:
 			duration = int(duration)
 		except Exception:
 			duration = 0
+
+		# Standard: Audiodeskriptions- und Gebaerdensprach-Fassungen und Trailer ausblenden
+		if not programFilter.isVisible(title, topic, desc, ch, duration) or (category and not categoryHelper.belongs(category, title)):
+			continue
+
 
 		if duration > 0:
 			m, s = divmod(duration, 60)
