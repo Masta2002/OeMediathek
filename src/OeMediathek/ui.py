@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 # ui.py
 
+from functools import partial
 from io import open as ioOpen
 from os import listdir, makedirs, remove
 from os.path import dirname, exists, isdir, join
@@ -12,7 +13,7 @@ from urllib.parse import urlparse as _urlparse
 from urllib.request import Request, urlopen
 from twisted.internet import reactor
 
-from enigma import eEPGCache, ePoint, eServiceReference, eSize, eTimer, getDesktop
+from enigma import eEPGCache, eServiceReference, eTimer, getDesktop
 
 from Components.ActionMap import ActionMap
 from Components.Label import Label
@@ -22,9 +23,9 @@ from Screens.Screen import Screen
 from Screens.VirtualKeyBoard import VirtualKeyBoard
 
 from .cover import coverHelper
-from .display import LcdIconSummaryMixin, displayHelper
+from .display import LcdIconSummaryMixin, ListPictureMixin, displayHelper, layoutHelper
 from .download_manager import OeMediathekDownloadManagerScreen
-from .downloader import Downloader, convert_mp4_to_ts, get_auto_convert, get_content_length, get_debug_logging, get_download_extra_info_label, get_download_quality, get_download_quality_label, get_download_subfolder, get_force_exteplayer, get_live_tv_background, get_save_dir, get_serviceapp_autoconfigure, get_stream_quality, get_stream_quality_label, get_tile_wrap_lr, set_auto_convert, set_debug_logging, set_download_extra_info, set_download_quality, set_download_subfolder, set_force_exteplayer, set_live_tv_background, set_save_dir, set_serviceapp_autoconfigure, set_stream_quality, set_tile_wrap_lr, subtitleHelper
+from .downloader import Downloader, convert_mp4_to_ts, getOption, get_auto_convert, get_content_length, get_debug_logging, get_download_extra_info_label, get_download_quality, get_download_quality_label, get_download_subfolder, get_force_exteplayer, get_live_tv_background, get_save_dir, get_serviceapp_autoconfigure, get_stream_quality, get_stream_quality_label, get_tile_wrap_lr, set_auto_convert, set_debug_logging, set_download_extra_info, set_download_quality, set_download_subfolder, set_force_exteplayer, set_live_tv_background, set_save_dir, set_serviceapp_autoconfigure, set_stream_quality, set_tile_wrap_lr, subtitleHelper, toggleOption
 from .mediathek import _mvw_query, add_episode_favorite, add_favorite, channelHelper, get_3sat_highlights, get_all_highlights, get_ard_alpha_highlights, get_ard_highlights, get_arte_highlights, get_br_highlights, get_dw_highlights, get_episode_favorites, get_favorites, get_funk_highlights, get_hr_highlights, get_kika_highlights, get_mdr_highlights, get_ndr_highlights, get_one_highlights, get_orf_highlights, get_phoenix_highlights, get_radio_bremen_highlights, get_rbb_highlights, get_sr_highlights, get_srf_highlights, get_swr_highlights, get_tagesschau24_highlights, get_topics, get_wdr_highlights, get_zdf_highlights, get_zdf_uhd_no_hdr_topics, get_zdf_uhd_shows, get_zdf_uhd_static_episodes, get_zdf_uhd_static_topics, get_zdf_uhd_topic_episodes, get_zdf_uhd_topic_quality, get_zdfinfo_highlights, get_zdfneo_highlights, is_episode_favorite, is_favorite, is_watched, load_search_history, refresh_uhd_static, remove_episode_favorite, remove_favorite, reorder_favorites, resolve_uhd_url, resolve_uhd_url_via_document_api, save_search_history, toggle_watched, uhdHelper, uhd_url_candidates
 from .player import _self_heal_all_serviceapp_backups, black_background_ref, play_stream_async
 
@@ -700,8 +701,8 @@ def _update_scrollbar_widget(screen, sb_x, sb_y0, sb_rh, rows):
         max_scroll = max(1, total - rows)
         scroll_pos = max(0, min(screen._list_scroll, max_scroll))
         thumb_y = sb_y0 + int(round((track_h - thumb_h) * (float(scroll_pos) / max_scroll)))
-        screen["scrollbar_thumb"].instance.resize(eSize(thumb_w, thumb_h))
-        screen["scrollbar_thumb"].instance.move(ePoint(sb_x - overhang, thumb_y))
+        screen["scrollbar_thumb"].instance.resize(layoutHelper.size(thumb_w, thumb_h))
+        screen["scrollbar_thumb"].instance.move(layoutHelper.point(sb_x - overhang, thumb_y))
     except Exception:
         pass
 
@@ -1151,7 +1152,7 @@ class OeMediathekAlphaPickerScreen(LcdIconSummaryMixin, Screen):
     skin = ""
 
     def __init__(self, session):
-        self.skin = self._make_skin()
+        self.skin = layoutHelper.skin(self._make_skin())
         Screen.__init__(self, session)
         self.selected = 0
 
@@ -1186,7 +1187,7 @@ class OeMediathekAlphaPickerScreen(LcdIconSummaryMixin, Screen):
             c = self.selected % _ALPHA_COLS
             x = _ALPHA_X0 + c * _ALPHA_CW
             y = _ALPHA_Y0 + r * _ALPHA_CH
-            self["selector"].instance.move(ePoint(x, y))
+            self["selector"].instance.move(layoutHelper.point(x, y))
         except Exception:
             pass
 
@@ -1264,7 +1265,7 @@ class OeMediathekInfoScreen(LcdIconSummaryMixin, Screen):
             """
 
     def __init__(self, session, title, description, duration):
-        self.skin = self._make_skin()
+        self.skin = layoutHelper.skin(self._make_skin())
         Screen.__init__(self, session)
 
         self["title_label"] = Label(_b(title))
@@ -1310,6 +1311,8 @@ class OeMediathekInfoScreen(LcdIconSummaryMixin, Screen):
 def _bg_download_done(fp):
 	"""on_done-Callback für Hintergrund-Downloads: konvertiert ggf. zu TS, dann Queue weiter."""
 	fp = _u(fp)
+	if _active_downloader is not None:
+		coverHelper.saveForDownload(fp, _active_downloader._oem_queue_item.get("website"))
 	if get_auto_convert() and fp and fp.lower().endswith(".mp4"):
 		if _active_downloader is not None:
 			_active_downloader._converting = True
@@ -1502,7 +1505,7 @@ def _oem_queue_size_probe(item):
     t.start()
 
 
-def _enqueue_download(title, url, topic, description, duration, target_dir=None, subtitleUrl=None):
+def _enqueue_download(title, url, topic, description, duration, target_dir=None, subtitleUrl=None, website=""):
 	"""Reiht einen Download ein und startet ihn sofort, falls gerade nichts
 	laeuft. Gibt "queued", "started" oder "duplicate" zurueck."""
 	global _active_downloader, _download_queue
@@ -1518,6 +1521,7 @@ def _enqueue_download(title, url, topic, description, duration, target_dir=None,
 		"duration": duration,
 		"target_dir": target_dir,
 		"subtitle_url": subtitleUrl,
+		"website": website,
 		"_oem_size": 0,
 		"_oem_size_ready": False,
 	}
@@ -1699,7 +1703,7 @@ class OeMediathekMainScreen(LcdIconSummaryMixin, Screen):
     def __init__(self, session):
         global _plugin_open
         _plugin_open = True
-        self.skin = self._make_skin()
+        self.skin = layoutHelper.skin(self._make_skin())
         _log("MainScreen init")
         Screen.__init__(self, session)
         self.onClose.append(self.__on_plugin_close)
@@ -1931,8 +1935,8 @@ class OeMediathekMainScreen(LcdIconSummaryMixin, Screen):
             is_active = (i == self.main_page)
             w = w_act if is_active else w_inact
             try:
-                widget.instance.resize(eSize(w, h))
-                widget.instance.move(ePoint(x, y))
+                widget.instance.resize(layoutHelper.size(w, h))
+                widget.instance.move(layoutHelper.point(x, y))
                 widget.instance.setBackgroundColor(col_active if is_active else col_inactive)
                 widget.instance.invalidate()
                 widget.show()
@@ -1966,7 +1970,7 @@ class OeMediathekMainScreen(LcdIconSummaryMixin, Screen):
         try:
             tile_idx = self.selected % TILES_PER_PAGE
             x, y = TILE_POSITIONS[tile_idx]
-            self["selector"].instance.move(ePoint(x, y))
+            self["selector"].instance.move(layoutHelper.point(x, y))
         except Exception as e:
             _log("selector: " + str(e))
 
@@ -2325,7 +2329,7 @@ class OeMediathekSearchHistoryScreen(LcdIconSummaryMixin, _CustomListMixin, Scre
             )
 
     def __init__(self, session):
-        self.skin = self._make_skin()
+        self.skin = layoutHelper.skin(self._make_skin())
         Screen.__init__(self, session)
         self._sb_x = 1330 if IS_FHD else 890
         self._sb_y0 = 320 if IS_FHD else 213
@@ -2499,7 +2503,7 @@ class OeMediathekPickerScreen(LcdIconSummaryMixin, _CustomListMixin, Screen):
         """choices: list of (label, value). Schließt mit value oder None."""
         rows = max(1, min(len(choices), 8))
         self._CL_ROWS = rows
-        self.skin = OeMediathekPickerScreen._build_skin(rows)
+        self.skin = layoutHelper.skin(OeMediathekPickerScreen._build_skin(rows))
         Screen.__init__(self, session)
         if IS_FHD:
             rh, ph = 56, rows * 56 + 258
@@ -2778,7 +2782,7 @@ class OeMediathekLivestreamScreen(LcdIconSummaryMixin, _CustomListMixin, Screen)
             )
 
     def __init__(self, session, streams=None, title=None):
-        self.skin = self._make_skin()
+        self.skin = layoutHelper.skin(layoutHelper.panelSkin(self._make_skin(), "description_text"))
         Screen.__init__(self, session)
         self._sb_x = 1142 if IS_FHD else 766
         self._sb_y0 = 150 if IS_FHD else 97
@@ -3153,7 +3157,7 @@ class OeMediathekLiveScreen(LcdIconSummaryMixin, _CustomListMixin, Screen):
             )
 
     def __init__(self, session, streams=None, title=None):
-        self.skin = self._make_skin()
+        self.skin = layoutHelper.skin(layoutHelper.panelSkin(self._make_skin(), "info_text"))
         Screen.__init__(self, session)
         self._sb_x = 1142 if IS_FHD else 766
         self._sb_y0 = 140 if IS_FHD else 90
@@ -3525,7 +3529,7 @@ class OeMediathekLiveScreen(LcdIconSummaryMixin, _CustomListMixin, Screen):
 # ------------------------------------------------------------------
 # Inhalts-Screen  (Split-Screen Card Layout mit Deep-Fetch)
 # ------------------------------------------------------------------
-class OeMediathekScreen(LcdIconSummaryMixin, Screen):
+class OeMediathekScreen(ListPictureMixin, LcdIconSummaryMixin, Screen):
 
 	@staticmethod
 	def _make_skin():
@@ -3609,9 +3613,10 @@ class OeMediathekScreen(LcdIconSummaryMixin, Screen):
 			)
 
 	def __init__(self, session, source_name, loader, force_uhd=False, zdf_uhd_static=False, initialSearch=None):
-		self.skin = self._make_skin()
+		self.skin = layoutHelper.skin(layoutHelper.panelSkin(self._make_skin(), "description_text", picture=getOption("list_pictures")))
 		_log("ContentScreen init: " + source_name)
 		Screen.__init__(self, session)
+		self.initPicture()
 		self.session = session
 		self.source_name = source_name
 		self.loader = loader
@@ -3970,6 +3975,7 @@ class OeMediathekScreen(LcdIconSummaryMixin, Screen):
 		try:
 			idx = self._get_list_index()
 			if idx is None or idx < 0:
+				self.clearPicture()
 				return
 			if idx == self.last_index:
 				return
@@ -3978,6 +3984,7 @@ class OeMediathekScreen(LcdIconSummaryMixin, Screen):
 			if self._fetching or not self._loaded:
 				return
 
+			website, channel = "", self.source_name
 			if self.mode == MODE_GROUPS:
 				self._update_red_hint()
 				self._update_blue_hint()
@@ -3986,6 +3993,8 @@ class OeMediathekScreen(LcdIconSummaryMixin, Screen):
 					real_idx = idx - offset
 					if real_idx < len(self.groups_filtered):
 						gname, gitems = self.groups_filtered[real_idx]
+						entry = next((x for x in gitems if x.get("url_website")), gitems[0] if gitems else {})
+						website, channel = entry.get("url_website") or "", entry.get("channel") or channel
 						self["description_text"].setText(groupPreviewHelper.description(gname, gitems, self.source_name))
 					else:
 						self["description_text"].setText(_b(""))
@@ -3997,6 +4006,7 @@ class OeMediathekScreen(LcdIconSummaryMixin, Screen):
 				self._update_ep_sort_hint()
 				if idx is not None and idx < len(self.cur_episodes):
 					item = self.cur_episodes[idx]
+					website, channel = item.get("url_website") or "", item.get("channel") or channel
 					try:
 						title = item["title"].decode("utf-8", "replace") if isinstance(item["title"], bytes) else item["title"]
 					except Exception:
@@ -4018,6 +4028,7 @@ class OeMediathekScreen(LcdIconSummaryMixin, Screen):
 						full_text = full_text + _b("\n\n" + ts_label + ": " + ts_str)
 					self["description_text"].setText(full_text)
 			self.restartDescriptionScroll()
+			self.selectPicture(website, channel)
 		except Exception:
 			pass
 
@@ -4783,7 +4794,7 @@ class OeMediathekScreen(LcdIconSummaryMixin, Screen):
 						final = _u
 
 					def _do():
-						state = _enqueue_download(_tl, final, _dt, _d, _dr, target_dir=_td, subtitleUrl=subtitleUrl)
+						state = _enqueue_download(_tl, final, _dt, _d, _dr, target_dir=_td, subtitleUrl=subtitleUrl, website=_w)
 						_cb(state)
 					reactor.callFromThread(_do)
 				t = Thread(target=_enqueue_uhd)
@@ -4800,7 +4811,7 @@ class OeMediathekScreen(LcdIconSummaryMixin, Screen):
 			dur = item.get("duration", "")
 			dl_topic = item.get("group") or self.cur_group_name if self.cur_group_name.startswith(">> Direkte Treffer") else self.cur_group_name
 
-			state = _enqueue_download(_download_title(item["title"], item.get("season"), item.get("episode")), url, dl_topic, desc, dur, target_dir=target_dir, subtitleUrl=item.get("url_subtitle", ""))
+			state = _enqueue_download(_download_title(item["title"], item.get("season"), item.get("episode")), url, dl_topic, desc, dur, target_dir=target_dir, subtitleUrl=item.get("url_subtitle", ""), website=item.get("url_website") or "")
 			callback(state)
 		except Exception:
 			_log("_enqueue_single_episode Fehler: " + _fmt_exc())
@@ -4946,8 +4957,8 @@ class OeMediathekScreen(LcdIconSummaryMixin, Screen):
 					except Exception:
 						finalUrl = base
 
-					def enqueue(title=title, url=finalUrl, topic=topic, description=description, duration=duration, subtitleUrl=subtitleUrl):
-						state = _enqueue_download(title, url, topic, description, duration, target_dir=targetDir, subtitleUrl=subtitleUrl)
+					def enqueue(title=title, url=finalUrl, topic=topic, description=description, duration=duration, subtitleUrl=subtitleUrl, website=website):
+						state = _enqueue_download(title, url, topic, description, duration, target_dir=targetDir, subtitleUrl=subtitleUrl, website=website)
 						oneDone(state)
 					reactor.callFromThread(enqueue)
 
@@ -5486,18 +5497,18 @@ class OeMediathekScreen(LcdIconSummaryMixin, Screen):
 		try:
 			if text:
 				if IS_FHD:
-					self["hint_red"].instance.resize(eSize(350, 45))
-					self["hint_red"].instance.move(ePoint(68, 965))
+					self["hint_red"].instance.resize(layoutHelper.size(350, 45))
+					self["hint_red"].instance.move(layoutHelper.point(68, 965))
 				else:
-					self["hint_red"].instance.resize(eSize(233, 28))
-					self["hint_red"].instance.move(ePoint(42, 636))
+					self["hint_red"].instance.resize(layoutHelper.size(233, 28))
+					self["hint_red"].instance.move(layoutHelper.point(42, 636))
 			else:
 				if IS_FHD:
-					self["hint_red"].instance.resize(eSize(350, 100))
-					self["hint_red"].instance.move(ePoint(68, 960))
+					self["hint_red"].instance.resize(layoutHelper.size(350, 100))
+					self["hint_red"].instance.move(layoutHelper.point(68, 960))
 				else:
-					self["hint_red"].instance.resize(eSize(233, 60))
-					self["hint_red"].instance.move(ePoint(42, 634))
+					self["hint_red"].instance.resize(layoutHelper.size(233, 60))
+					self["hint_red"].instance.move(layoutHelper.point(42, 634))
 		except Exception:
 			pass
 
@@ -5962,7 +5973,7 @@ class OeMediathekDirBrowser(LcdIconSummaryMixin, _CustomListMixin, Screen):
             )
 
     def __init__(self, session, start_dir=None):
-        self.skin = self._make_skin()
+        self.skin = layoutHelper.skin(self._make_skin())
         Screen.__init__(self, session)
         self._sb_x = 1370 if IS_FHD else 915
         self._sb_y0 = 150 if IS_FHD else 100
@@ -6169,7 +6180,7 @@ class OeMediathekZdfUhdScreen(LcdIconSummaryMixin, _CustomListMixin, Screen):
 			)
 
 	def __init__(self, session):
-		self.skin = self._make_skin()
+		self.skin = layoutHelper.skin(self._make_skin())
 		Screen.__init__(self, session)
 		self._sb_x = 1866 if IS_FHD else 1234
 		self._sb_y0 = 150 if IS_FHD else 97
@@ -6447,22 +6458,28 @@ class OeMediathekSettingsScreen(LcdIconSummaryMixin, Screen):
 		("MP4 -> TS Konvertierung:", 1, get_auto_convert, "Heruntergeladene MP4-Dateien nach dem Download automatisch in TS umwandeln."),
 		("Untertitel bei Downloads:", 13, subtitleHelper.getModeLabel, "Eingebettet (nur MP4) oder als separate .srt-Datei speichern, falls die Mediathek Untertitel mitliefert."),
 		("Zusatzinfos bei Downloads:", 9, get_download_extra_info_label, ".meta füllt die Enigma2-Filmliste, .txt lesen auch andere Mediaplayer."),
+		("Bild bei Downloads:", 17, partial(getOption, "download_picture"), "Bild der Sendung als .jpg neben dem Video speichern."),
 		("Abspielqualität:", 7, get_stream_quality_label, "Auflösung beim Starten eines Videos, oder ob vorher jedes Mal gefragt wird."),
+		("Abspielposition merken:", 18, partial(getOption, "resume"), "Beim nächsten Start einer Sendung dort weitermachen, wo sie beendet wurde."),
 		("exteplayer3 für VOD-Streams:", 8, get_force_exteplayer, "Mediathek-Episoden über exteplayer3 statt den internen Player abspielen."),
 		("ServiceApp für Live-Streams konfigurieren:", 4, get_serviceapp_autoconfigure, "ServiceApp automatisch für synchrone Live-Stream-Wiedergabe einrichten."),
 		("Live TV im Hintergrund:", 10, get_live_tv_background, "Bei AUS wird der laufende Sender beim Öffnen angehalten und beim Verlassen wiederhergestellt."),
 		("Seite wechseln mit Links/Rechts:", 3, get_tile_wrap_lr, "Mit Links/Rechts im Hauptmenü zwischen den Seiten blättern."),
 		("Icon auf Frontdisplay:", 12, displayHelper.getModeLabel, "Aus, Immer (auch bei Wiedergabe) oder Nur im Plugin-Menü (nicht bei Wiedergabe)."),
-		("Bild für LCD4linux:", 14, coverHelper.getEnabled, "Bild der laufenden Sendung als /tmp/cover/bild.jpg speichern, bei Live-Streams das Senderlogo."),
+		("MiniTV in den Listen:", 15, partial(getOption, "mini_tv"), "Laufender Sender klein neben den Listen. Braucht 'Live TV im Hintergrund'."),
+		("Bilder in den Listen:", 16, partial(getOption, "list_pictures"), "Bild der ausgewählten Sendung neben der Liste anzeigen."),
+		("Bild für LCD4linux:", 14, coverHelper.getEnabled, "Bild der ausgewählten oder laufenden Sendung als /tmp/cover/bild.jpg speichern, bei Live-Streams das Senderlogo."),
 		("Reihenfolge zurücksetzen", 2, None, "Sortierreihenfolge der Kacheln im Hauptmenü auf Standard zurücksetzen."),
 		("Debug-Logging:", 5, get_debug_logging, "Ausführliches Log unter /tmp/OeMediathek/oemediathek.log für die Fehlersuche schreiben."),
 	]
 
+	OPTIONS = {15: "mini_tv", 16: "list_pictures", 17: "download_picture", 18: "resume"}
+
 	# Layout-Konstanten je Auflösung: (x, y_first_row, row_h, font_title, font_row, font_hint, w, h, status_w)
 	if IS_FHD:
-		_L = (40, 115, 52, 42, 34, 28, 800, 516, 120)
+		_L = (40, 90, 43, 42, 30, 26, 840, 516, 140)
 	else:
-		_L = (27, 76, 34, 28, 22, 19, 534, 344, 80)
+		_L = (27, 60, 28, 28, 20, 17, 560, 344, 93)
 
 	@classmethod
 	def _make_skin(cls):
@@ -6507,7 +6524,7 @@ class OeMediathekSettingsScreen(LcdIconSummaryMixin, Screen):
 		)
 
 	def __init__(self, session):
-		self.skin = self._make_skin()
+		self.skin = layoutHelper.skin(self._make_skin())
 		Screen.__init__(self, session)
 		self._sel = 0
 
@@ -6596,6 +6613,9 @@ class OeMediathekSettingsScreen(LcdIconSummaryMixin, Screen):
 			self.selectSubtitleMode()
 		elif action_id == 14:
 			self.toggleCover()
+		elif action_id in self.OPTIONS:
+			toggleOption(self.OPTIONS[action_id])
+			self._refresh()
 		elif action_id == 2:
 			self._reset_order()
 

@@ -111,6 +111,19 @@ def save_settings(settings):
         pass
 
 
+OPTION_DEFAULTS = {"list_pictures": True, "mini_tv": False, "resume": False, "download_picture": False}
+
+
+def getOption(name):
+	return bool(load_settings().get(name, OPTION_DEFAULTS[name]))
+
+
+def toggleOption(name):
+	settings = load_settings()
+	settings[name] = not getOption(name)
+	save_settings(settings)
+
+
 def get_save_dir():
     return load_settings().get("save_dir", DEFAULT_SAVE_DIR)
 

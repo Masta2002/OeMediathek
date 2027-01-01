@@ -1,12 +1,10 @@
-from enigma import getDesktop
-
 from Components.ActionMap import ActionMap
 from Components.Label import Label
 from Screens.Screen import Screen
 
 from . import __version__
 from .cover import coverHelper
-from .display import LcdIconSummaryMixin
+from .display import LcdIconSummaryMixin, layoutHelper
 
 
 class OeMediathekAboutScreen(LcdIconSummaryMixin, Screen):
@@ -35,8 +33,8 @@ class OeMediathekAboutScreen(LcdIconSummaryMixin, Screen):
 	)
 
 	def __init__(self, session):
-		fullHd = getDesktop(0).size().width() > 1280
-		self.skin = self.SKIN % tuple(x * 3 // 2 if fullHd else x for x in self.LAYOUT)
+		fullHd = layoutHelper.base[0] == 1920
+		self.skin = layoutHelper.skin(self.SKIN % tuple(x * 3 // 2 if fullHd else x for x in self.LAYOUT))
 		Screen.__init__(self, session)
 		lines = (
 			("Version", __version__),

@@ -20,8 +20,10 @@ Access to the media libraries of the German, Austrian and Swiss public broadcast
 - **Live:** live streams and live events, switch with CH+/-
 - **ZDF UHD:** programs in UHD and HDR
 - **Favorites:** for programs and single episodes, with watched marks
-- **Download:** queue in the background, optional with subtitles, `.meta` and `.txt`
-- **LCD4linux:** the picture of the running program is available as `/tmp/cover/bild.jpg`, the channel logo for live streams
+- **Lists:** picture of the selected program, optional MiniTV
+- **Resume:** optional, continues a program at the last position
+- **Download:** queue in the background, optional with subtitles, picture, `.meta` and `.txt`
+- **LCD4linux:** the picture of the selected or running program is available as `/tmp/cover/bild.jpg`, the channel logo for live streams
 
 Package: `enigma2-plugin-extensions-oemediathek`
 

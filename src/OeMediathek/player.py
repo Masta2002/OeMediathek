@@ -18,7 +18,7 @@ from enigma import eServiceReference
 
 from .cover import coverHelper
 from .display import LcdPlayerSummaryMixin
-from .downloader import get_debug_logging, get_force_exteplayer, get_live_tv_background, load_settings, save_settings
+from .downloader import getOption, get_debug_logging, get_force_exteplayer, get_live_tv_background, load_settings, save_settings
 
 try:
     from traceback import format_exc
@@ -96,6 +96,48 @@ except ImportError:
     from Screens.InfoBar import MoviePlayer
 
 
+class ResumeHelper:
+	"""Remembers by the web page of a programme where the playback was stopped."""
+
+	FILE = "/etc/enigma2/oemediathek_resume.json"
+	MAX_ENTRIES = 200
+	SECOND = 90000
+	MARGIN = 60 * SECOND  # Nothing to remember this close to the start or the end.
+
+	def load(self):
+		try:
+			with open(self.FILE, encoding="utf-8") as file:
+				data = load(file)
+			return data if isinstance(data, dict) else {}
+		except (OSError, ValueError):
+			return {}
+
+	def getPosition(self, website):
+		return self.load().get(website) if getOption("resume") else None
+
+	def savePosition(self, website, service):
+		"""Without a service the programme was played to the end."""
+		if getOption("resume"):
+			seek = service and service.seek()
+			position = seek.getPlayPosition() if seek else (0, 0)
+			length = seek.getLength() if seek else (0, 0)
+			if position[0]:
+				return  # Unknown, keep the old one.
+			data = self.load()
+			data.pop(website, None)
+			nearEnd = not length[0] and 0 < length[1] < position[1] + self.MARGIN
+			if position[1] > self.MARGIN and not nearEnd:
+				data[website] = position[1]
+			try:
+				with open(self.FILE, "w", encoding="utf-8") as file:
+					file.write(dumps(dict(list(data.items())[-self.MAX_ENTRIES:])))
+			except OSError as error:
+				_log(f"Resume: {error}")
+
+
+resumeHelper = ResumeHelper()
+
+
 class OeStreamPlayer(LcdPlayerSummaryMixin, MoviePlayer):
     ENABLE_RESUME_SUPPORT = False
 
@@ -111,7 +153,10 @@ class OeStreamPlayer(LcdPlayerSummaryMixin, MoviePlayer):
         self._switch_token = 0
         self._showing_offline = False
         self.onClose.append(self.__on_close)
-        coverHelper.start(website, channel)
+        self.website = website
+        self.finished = False
+        self.ENABLE_RESUME_SUPPORT = bool(website and resumeHelper.getPosition(website))
+        self.coverRequest = coverHelper.start(website, channel)
         if len(self._streams) > 1:
             from Components.ActionMap import ActionMap
             self["_oem_nav"] = ActionMap(
@@ -125,7 +170,7 @@ class OeStreamPlayer(LcdPlayerSummaryMixin, MoviePlayer):
 
     def __on_close(self):
         self._closed = True
-        coverHelper.stop()
+        coverHelper.stop(self.coverRequest)
         _restore_serviceapp_settings()
 
     def _switch_channel(self, direction):
@@ -169,7 +214,7 @@ class OeStreamPlayer(LcdPlayerSummaryMixin, MoviePlayer):
             if self._closed:
                 return
             self._stream_index = new_idx
-            coverHelper.start(channel=name)
+            self.coverRequest = coverHelper.start(channel=name)
             self._showing_offline = False
             ref = eServiceReference(player_id, 0, stream_url_bytes)
             ref.setName(title_bytes)
@@ -186,6 +231,19 @@ class OeStreamPlayer(LcdPlayerSummaryMixin, MoviePlayer):
     def leavePlayer(self):
         self.close()
 
+    def close(self, *args):
+        if self.website:
+            resumeHelper.savePosition(self.website, None if self.finished else self.session.nav.getCurrentService())
+        MoviePlayer.close(self, *args)
+
+    def downloadCuesheet(self):
+        # Enigma2 remembers positions by the address of the stream, which changes
+        # here for HLS. So the own position is added as the last position.
+        MoviePlayer.downloadCuesheet(self)
+        position = resumeHelper.getPosition(self.website) if self.ENABLE_RESUME_SUPPORT else None
+        if position:
+            self.cut_list = [x for x in self.cut_list if x[1] != self.CUT_TYPE_LAST] + [(position, self.CUT_TYPE_LAST)]
+
     def doEofInternal(self, playing):
         if getattr(self, "_showing_offline", False):
             _log("doEofInternal: Already showing offline stream, closing player to prevent loop/deadlock")
@@ -201,6 +259,7 @@ class OeStreamPlayer(LcdPlayerSummaryMixin, MoviePlayer):
                 self._offline_call = None
                 self.session.nav.playService(_offline_ref(stream_name))
             return
+        self.finished = True
         self.close()
 
     def showResumePoint(self):

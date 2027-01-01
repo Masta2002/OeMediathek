@@ -14,6 +14,7 @@ from Components.Label import Label
 from Screens.Screen import Screen
 from Tools.Conversions import NumberScaler
 
+from .display import layoutHelper
 from .downloader import format_size
 
 try:
@@ -88,6 +89,7 @@ class OeMediathekDownloadManagerScreen(Screen):
 		</screen>"""
 
 	def __init__(self, session, active_downloader_ref, queue_ref, cancel_all_fn, cancel_current_fn, status_fn=None, retry_now_fn=None):
+		self.skin = layoutHelper.skin(self.skin)
 		Screen.__init__(self, session)
 
 		# Referenzen auf die globalen Objekte/Funktionen aus ui.py
